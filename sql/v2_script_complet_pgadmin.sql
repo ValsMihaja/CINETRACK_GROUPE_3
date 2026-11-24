@@ -1,9 +1,10 @@
 -- =============================================================================
--- CINETRACK V2 - CRÉATION DES 8 TABLES MÉTIER (DDL POSTGRESQL)
+-- CINETRACK V2 - CRÉATION DES 10 TABLES MÉTIER (DDL POSTGRESQL)
 -- Client : Cinéma Le Lumière | Prestataire : DevCore
--- Contrainte respectée : 8 tables (entre 5 et 10 tables)
+-- Contrainte respectée : 10 tables (entre 5 et 10 tables maximum)
 -- =============================================================================
 
+DROP TABLE IF EXISTS places_reservees CASCADE;
 DROP TABLE IF EXISTS logs_securite CASCADE;
 DROP TABLE IF EXISTS historique_tarifs CASCADE;
 DROP TABLE IF EXISTS avis CASCADE;
@@ -101,6 +102,7 @@ CREATE TABLE reservations (
     id_utilisateur   INT          REFERENCES utilisateurs(id_utilisateur) ON DELETE SET NULL,
     nb_places        INT          NOT NULL CHECK (nb_places > 0),
     montant_total    DECIMAL(8,2) NOT NULL CHECK (montant_total >= 0),
+    places_choisies  VARCHAR(255) DEFAULT '',
     date_reservation TIMESTAMP    NOT NULL DEFAULT NOW(),
     statut           VARCHAR(20)  NOT NULL DEFAULT 'CONFIRMEE' CHECK (statut IN ('CONFIRMEE', 'ANNULEE'))
 );
@@ -118,12 +120,39 @@ CREATE TABLE logs_securite (
     date_heure         TIMESTAMP    NOT NULL DEFAULT NOW()
 );
 
+-- =============================================================================
+-- 9. TABLE AVIS (Avis et notes des clients sur les films)
+-- =============================================================================
+CREATE TABLE avis (
+    id_avis     SERIAL PRIMARY KEY,
+    id_film     INT          NOT NULL REFERENCES films(id_film) ON DELETE CASCADE,
+    id_client   INT          NOT NULL REFERENCES clients(id_client) ON DELETE CASCADE,
+    note        DECIMAL(3,1) NOT NULL CHECK (note >= 0 AND note <= 10),
+    commentaire TEXT,
+    date_avis   TIMESTAMP    NOT NULL DEFAULT NOW()
+);
+
+-- =============================================================================
+-- 10. TABLE PLACES_RESERVEES (Choix nominatif des sièges par séance)
+-- =============================================================================
+CREATE TABLE places_reservees (
+    id_place_reservee SERIAL PRIMARY KEY,
+    id_reservation    INT         NOT NULL REFERENCES reservations(id_reservation) ON DELETE CASCADE,
+    id_seance         INT         NOT NULL REFERENCES seances(id_seance) ON DELETE CASCADE,
+    numero_place      VARCHAR(10) NOT NULL,
+    UNIQUE (id_seance, numero_place)
+);
+
 -- Index pour accélérer les recherches et statistiques
 CREATE INDEX idx_seances_date ON seances(date_seance);
 CREATE INDEX idx_seances_film ON seances(id_film);
 CREATE INDEX idx_seances_salle ON seances(id_salle);
 CREATE INDEX idx_reservations_seance ON reservations(id_seance);
 CREATE INDEX idx_reservations_date ON reservations(date_reservation);
+CREATE INDEX idx_avis_film ON avis(id_film);
+CREATE INDEX idx_avis_client ON avis(id_client);
+CREATE INDEX idx_places_seance ON places_reservees(id_seance);
+CREATE INDEX idx_places_reservation ON places_reservees(id_reservation);
 
 -- =============================================================================
 -- CINETRACK V2 - DÉCLENCHEURS (TRIGGERS) ET PROCÉDURES STOCKÉES
@@ -218,6 +247,9 @@ BEGIN
             UPDATE seances
             SET places_dispo = places_dispo + OLD.nb_places
             WHERE id_seance = NEW.id_seance;
+
+            DELETE FROM places_reservees
+            WHERE id_reservation = NEW.id_reservation;
 
             INSERT INTO logs_securite (id_utilisateur, utilisateur_login, action, table_concernee, donnees_concernees)
             VALUES (
@@ -314,14 +346,52 @@ FOR EACH ROW
 EXECUTE FUNCTION fn_journaliser_suppression_sensible();
 
 -- =============================================================================
--- 5. PROCÉDURE STOCKÉE 1 : CRÉER UNE RÉSERVATION ET GÉNÉRER UN BILLET UNIQUE
+-- 4b. TRIGGER : RECALCUL AUTOMATIQUE DE LA NOTE MOYENNE D'UN FILM SELON LES AVIS
 -- =============================================================================
+CREATE OR REPLACE FUNCTION fn_maj_note_film()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_id_film INT;
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        v_id_film := OLD.id_film;
+    ELSE
+        v_id_film := NEW.id_film;
+    END IF;
+
+    UPDATE films
+    SET note = COALESCE((SELECT ROUND(AVG(note), 1) FROM avis WHERE id_film = v_id_film), 0.0)
+    WHERE id_film = v_id_film;
+
+    IF TG_OP = 'UPDATE' AND OLD.id_film <> NEW.id_film THEN
+        UPDATE films
+        SET note = COALESCE((SELECT ROUND(AVG(note), 1) FROM avis WHERE id_film = OLD.id_film), 0.0)
+        WHERE id_film = OLD.id_film;
+    END IF;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_maj_note_film ON avis;
+CREATE TRIGGER trg_maj_note_film
+AFTER INSERT OR UPDATE OR DELETE ON avis
+FOR EACH ROW
+EXECUTE FUNCTION fn_maj_note_film();
+
+-- =============================================================================
+-- 5. PROCÉDURE STOCKÉE 1 : CRÉER UNE RÉSERVATION AVEC CHOIX DES PLACES
+-- =============================================================================
+DROP PROCEDURE IF EXISTS sp_creer_reservation(INT, INT, INT, INT, INT, INT, VARCHAR, DECIMAL);
+DROP PROCEDURE IF EXISTS sp_creer_reservation(INT, INT, INT, INT, INT, VARCHAR, INT, VARCHAR, DECIMAL);
+
 CREATE OR REPLACE PROCEDURE sp_creer_reservation(
     IN  p_id_seance      INT,
     IN  p_id_client      INT,
     IN  p_id_tarif       INT,
     IN  p_id_utilisateur INT,
     IN  p_nb_places      INT,
+    IN  p_places         VARCHAR DEFAULT '',
     INOUT p_id_reservation INT DEFAULT NULL,
     INOUT p_numero_billet  VARCHAR DEFAULT NULL,
     INOUT p_montant_total  DECIMAL(8,2) DEFAULT NULL
@@ -330,6 +400,9 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
     v_prix_unitaire DECIMAL(8,2);
+    v_place         VARCHAR;
+    v_places_clean  TEXT := '';
+    v_deja_prise    INT;
 BEGIN
     SELECT prix_unitaire INTO v_prix_unitaire
     FROM tarifs
@@ -341,9 +414,41 @@ BEGIN
 
     p_montant_total := v_prix_unitaire * p_nb_places;
 
-    INSERT INTO reservations (id_seance, id_client, id_tarif, id_utilisateur, nb_places, montant_total, statut)
-    VALUES (p_id_seance, p_id_client, p_id_tarif, p_id_utilisateur, p_nb_places, p_montant_total, 'CONFIRMEE')
+    IF p_places IS NOT NULL AND TRIM(p_places) <> '' THEN
+        FOR v_place IN
+            SELECT UPPER(TRIM(val))
+            FROM unnest(string_to_array(p_places, ',')) AS val
+            WHERE TRIM(val) <> ''
+        LOOP
+            IF v_places_clean <> '' THEN
+                v_places_clean := v_places_clean || ', ';
+            END IF;
+            v_places_clean := v_places_clean || v_place;
+        END LOOP;
+    END IF;
+
+    INSERT INTO reservations (id_seance, id_client, id_tarif, id_utilisateur, nb_places, montant_total, places_choisies, statut)
+    VALUES (p_id_seance, p_id_client, p_id_tarif, p_id_utilisateur, p_nb_places, p_montant_total, v_places_clean, 'CONFIRMEE')
     RETURNING id_reservation, numero_billet INTO p_id_reservation, p_numero_billet;
+
+    IF v_places_clean <> '' THEN
+        FOR v_place IN
+            SELECT UPPER(TRIM(val))
+            FROM unnest(string_to_array(v_places_clean, ',')) AS val
+            WHERE TRIM(val) <> ''
+        LOOP
+            SELECT COUNT(*) INTO v_deja_prise
+            FROM places_reservees
+            WHERE id_seance = p_id_seance AND numero_place = v_place;
+
+            IF v_deja_prise > 0 THEN
+                RAISE EXCEPTION 'La place % est déjà réservée pour cette séance.', v_place;
+            END IF;
+
+            INSERT INTO places_reservees (id_reservation, id_seance, numero_place)
+            VALUES (p_id_reservation, p_id_seance, v_place);
+        END LOOP;
+    END IF;
 END;
 $$;
 
@@ -435,12 +540,13 @@ $$;
 -- =============================================================================
 
 -- 1. UTILISATEURS (Administrateur, Manager, Caissiers)
+-- Mots de passe de test (hachés en BCrypt) : admin123 / manager123 / caissier123
 INSERT INTO utilisateurs (login, mot_de_passe, nom, prenom, role, tentatives_echouees, actif) VALUES
-('admin',     '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Dupont',  'Jean',   'ADMIN',    0, TRUE),
-('manager1',  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Laurent', 'Marc',   'MANAGER',  0, TRUE),
-('caissier1', '$2a$10$Dow1z9F9.y7uX8H/v6T9B.X5O1vK8Z6eR8T2pL4M7N0Q3W5E7R9Y2', 'Martin',  'Marie',  'CAISSIER', 0, TRUE),
-('caissier2', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', 'Bernard', 'Lucas',  'CAISSIER', 0, TRUE),
-('caissier3', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', 'Moreau',  'Sophie', 'CAISSIER', 3, FALSE);
+('admin',     '$2a$10$aXNBlPF14A3gr5gRMm0Jquhqan/5JE9Hbn6BGGEK/yhlH6xIWChAC', 'Dupont',  'Jean',   'ADMIN',    0, TRUE),
+('manager1',  '$2a$10$/iy99H0n6EQ3v8.LV6nVvOTRCGDDhLt.HTKOCVyxN1TKeWr9Ww3sO', 'Laurent', 'Marc',   'MANAGER',  0, TRUE),
+('caissier1', '$2a$10$9761hIsVDdjVYq87nISP4.1oAo0n4I.8TuQXFqhXFaw5d4H05nSeq', 'Martin',  'Marie',  'CAISSIER', 0, TRUE),
+('caissier2', '$2a$10$9761hIsVDdjVYq87nISP4.1oAo0n4I.8TuQXFqhXFaw5d4H05nSeq', 'Bernard', 'Lucas',  'CAISSIER', 0, TRUE),
+('caissier3', '$2a$10$9761hIsVDdjVYq87nISP4.1oAo0n4I.8TuQXFqhXFaw5d4H05nSeq', 'Moreau',  'Sophie', 'CAISSIER', 3, FALSE);
 
 -- 2. SALLES DE PROJECTION DU CINÉMA LE LUMIÈRE
 INSERT INTO salles (nom, capacite, equipement) VALUES
@@ -493,22 +599,33 @@ INSERT INTO clients (nom, prenom, email, telephone, date_inscription) VALUES
 ('Wong',     'Chloé',   'chloe.wong@email.mu',       '+230 5855 6677', '2026-11-01'),
 ('Naidoo',   'Rohan',   'rohan.naidoo@email.mu',     '+230 5966 7788', '2026-11-02');
 
--- 7. RÉSERVATIONS ET BILLETS (Test des procédures stockées et triggers de mise à jour des places)
+-- 7. RÉSERVATIONS ET BILLETS (Avec choix des places, procédures stockées et triggers)
 DO $$
 DECLARE
     v_id_res INT;
     v_billet VARCHAR;
     v_total  DECIMAL(8,2);
 BEGIN
-    CALL sp_creer_reservation(1, 1, 1, 3, 2, v_id_res, v_billet, v_total);
-    CALL sp_creer_reservation(1, 2, 3, 3, 3, v_id_res, v_billet, v_total);
-    CALL sp_creer_reservation(6, 3, 2, 4, 4, v_id_res, v_billet, v_total);
-    CALL sp_creer_reservation(3, 4, 4, 3, 2, v_id_res, v_billet, v_total);
-    CALL sp_creer_reservation(7, 5, 1, 4, 5, v_id_res, v_billet, v_total);
-    CALL sp_creer_reservation(5, 6, 1, 3, 2, v_id_res, v_billet, v_total);
+    CALL sp_creer_reservation(1, 1, 1, 3, 2, 'A1, A2', v_id_res, v_billet, v_total);
+    CALL sp_creer_reservation(1, 2, 3, 3, 3, 'A3, A4, A5', v_id_res, v_billet, v_total);
+    CALL sp_creer_reservation(6, 3, 2, 4, 4, 'B1, B2, B3, B4', v_id_res, v_billet, v_total);
+    CALL sp_creer_reservation(3, 4, 4, 3, 2, 'A1, A2', v_id_res, v_billet, v_total);
+    CALL sp_creer_reservation(7, 5, 1, 4, 5, 'C1, C2, C3, C4, C5', v_id_res, v_billet, v_total);
+    CALL sp_creer_reservation(5, 6, 1, 3, 2, 'D1, D2', v_id_res, v_billet, v_total);
     CALL sp_annuler_reservation(v_id_res, 3);
 END;
 $$;
+
+-- 7b. AVIS CLIENTS SUR LES FILMS (Le trigger trg_maj_note_film recalcule films.note)
+INSERT INTO avis (id_film, id_client, note, commentaire) VALUES
+(1, 1, 8.5, 'Très bon film d''action avec un rythme soutenu.'),
+(1, 2, 7.9, 'Effets spéciaux réussis et scénario captivant.'),
+(2, 3, 7.5, 'Une comédie légère et très agréable à regarder.'),
+(3, 4, 9.0, 'Interprétation bouleversante, film magnifique.'),
+(4, 2, 6.8, 'Suspense efficace jusqu''à la dernière minute.'),
+(5, 5, 8.7, 'Super film d''animation pour toute la famille.'),
+(6, 1, 7.1, 'Charmant et divertissant.'),
+(7, 6, 8.9, 'Immersion spatiale impressionnante sur grand écran.');
 
 -- 8. EXEMPLE DE MODIFICATION TARIFAIRE JOURNALISÉE
 UPDATE tarifs SET prix_unitaire = 360.00 WHERE categorie = 'PLEIN_TARIF';

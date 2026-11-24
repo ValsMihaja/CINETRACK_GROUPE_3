@@ -5,6 +5,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
@@ -13,7 +14,7 @@
             fx:controller="controller.MainControleur">
 
     <left>
-        <VBox spacing="12" prefWidth="200" styleClass="sidebar">
+        <VBox spacing="12" prefWidth="210" styleClass="sidebar">
             <Label text="CineTrack" styleClass="sidebar-brand"/>
             <Label text="Cinéma Le Lumière" styleClass="sidebar-sub"/>
 
@@ -23,8 +24,19 @@
                 <Button fx:id="btnFilms" text="Films" onAction="#onAfficherFilms" maxWidth="Infinity" styleClass="nav-btn"/>
                 <Button fx:id="btnSalles" text="Salles" onAction="#onAfficherSalles" maxWidth="Infinity" styleClass="nav-btn"/>
                 <Button fx:id="btnSeances" text="Séances" onAction="#onAfficherSeances" maxWidth="Infinity" styleClass="nav-btn"/>
+                <Button fx:id="btnBilletterie" text="Billetterie" onAction="#onAfficherBilletterie" maxWidth="Infinity" styleClass="nav-btn"/>
+                <Button fx:id="btnAvis" text="Avis" onAction="#onAfficherAvis" maxWidth="Infinity" styleClass="nav-btn"/>
                 <Button fx:id="btnClients" text="Clients" onAction="#onAfficherClients" maxWidth="Infinity" styleClass="nav-btn"/>
                 <Button fx:id="btnTarifs" text="Tarifs" onAction="#onAfficherTarifs" maxWidth="Infinity" styleClass="nav-btn"/>
+            </VBox>
+
+            <Region VBox.vgrow="ALWAYS"/>
+
+            <Separator style="-fx-opacity: 0.2;"/>
+
+            <VBox spacing="8">
+                <Label fx:id="lblUtilisateur" text="Session" wrapText="true" styleClass="sidebar-user"/>
+                <Button text="Déconnexion" onAction="#onDeconnecter" maxWidth="Infinity" styleClass="btn-logout"/>
             </VBox>
         </VBox>
     </left>

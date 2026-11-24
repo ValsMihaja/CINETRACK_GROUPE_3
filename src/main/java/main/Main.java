@@ -12,15 +12,15 @@ public class Main extends Application {
 
     @Override
     public void start(Stage primaryStage) throws Exception {
-        Parent root = FXMLLoader.load(getClass().getResource("/view/main-view.fxml"));
-        Scene scene = new Scene(root, 1050, 650);
+        Parent root = FXMLLoader.load(getClass().getResource("/view/login-view.fxml"));
+        Scene scene = new Scene(root, 460, 400);
 
         URL cssUrl = getClass().getResource("/css/style.css");
         if (cssUrl != null) {
             scene.getStylesheets().add(cssUrl.toExternalForm());
         }
 
-        primaryStage.setTitle("CineTrack - Cinéma Le Lumière");
+        primaryStage.setTitle("CineTrack - Connexion");
         primaryStage.setScene(scene);
         primaryStage.centerOnScreen();
         primaryStage.show();

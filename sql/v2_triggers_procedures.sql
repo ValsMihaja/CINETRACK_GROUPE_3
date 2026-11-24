@@ -92,6 +92,9 @@ BEGIN
             SET places_dispo = places_dispo + OLD.nb_places
             WHERE id_seance = NEW.id_seance;
 
+            DELETE FROM places_reservees
+            WHERE id_reservation = NEW.id_reservation;
+
             INSERT INTO logs_securite (id_utilisateur, utilisateur_login, action, table_concernee, donnees_concernees)
             VALUES (
                 NEW.id_utilisateur,
@@ -187,14 +190,52 @@ FOR EACH ROW
 EXECUTE FUNCTION fn_journaliser_suppression_sensible();
 
 -- =============================================================================
--- 5. PROCÉDURE STOCKÉE 1 : CRÉER UNE RÉSERVATION ET GÉNÉRER UN BILLET UNIQUE
+-- 4b. TRIGGER : RECALCUL AUTOMATIQUE DE LA NOTE MOYENNE D'UN FILM SELON LES AVIS
 -- =============================================================================
+CREATE OR REPLACE FUNCTION fn_maj_note_film()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_id_film INT;
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        v_id_film := OLD.id_film;
+    ELSE
+        v_id_film := NEW.id_film;
+    END IF;
+
+    UPDATE films
+    SET note = COALESCE((SELECT ROUND(AVG(note), 1) FROM avis WHERE id_film = v_id_film), 0.0)
+    WHERE id_film = v_id_film;
+
+    IF TG_OP = 'UPDATE' AND OLD.id_film <> NEW.id_film THEN
+        UPDATE films
+        SET note = COALESCE((SELECT ROUND(AVG(note), 1) FROM avis WHERE id_film = OLD.id_film), 0.0)
+        WHERE id_film = OLD.id_film;
+    END IF;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_maj_note_film ON avis;
+CREATE TRIGGER trg_maj_note_film
+AFTER INSERT OR UPDATE OR DELETE ON avis
+FOR EACH ROW
+EXECUTE FUNCTION fn_maj_note_film();
+
+-- =============================================================================
+-- 5. PROCÉDURE STOCKÉE 1 : CRÉER UNE RÉSERVATION AVEC CHOIX DES PLACES
+-- =============================================================================
+DROP PROCEDURE IF EXISTS sp_creer_reservation(INT, INT, INT, INT, INT, INT, VARCHAR, DECIMAL);
+DROP PROCEDURE IF EXISTS sp_creer_reservation(INT, INT, INT, INT, INT, VARCHAR, INT, VARCHAR, DECIMAL);
+
 CREATE OR REPLACE PROCEDURE sp_creer_reservation(
     IN  p_id_seance      INT,
     IN  p_id_client      INT,
     IN  p_id_tarif       INT,
     IN  p_id_utilisateur INT,
     IN  p_nb_places      INT,
+    IN  p_places         VARCHAR DEFAULT '',
     INOUT p_id_reservation INT DEFAULT NULL,
     INOUT p_numero_billet  VARCHAR DEFAULT NULL,
     INOUT p_montant_total  DECIMAL(8,2) DEFAULT NULL
@@ -203,6 +244,9 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
     v_prix_unitaire DECIMAL(8,2);
+    v_place         VARCHAR;
+    v_places_clean  TEXT := '';
+    v_deja_prise    INT;
 BEGIN
     SELECT prix_unitaire INTO v_prix_unitaire
     FROM tarifs
@@ -214,9 +258,41 @@ BEGIN
 
     p_montant_total := v_prix_unitaire * p_nb_places;
 
-    INSERT INTO reservations (id_seance, id_client, id_tarif, id_utilisateur, nb_places, montant_total, statut)
-    VALUES (p_id_seance, p_id_client, p_id_tarif, p_id_utilisateur, p_nb_places, p_montant_total, 'CONFIRMEE')
+    IF p_places IS NOT NULL AND TRIM(p_places) <> '' THEN
+        FOR v_place IN
+            SELECT UPPER(TRIM(val))
+            FROM unnest(string_to_array(p_places, ',')) AS val
+            WHERE TRIM(val) <> ''
+        LOOP
+            IF v_places_clean <> '' THEN
+                v_places_clean := v_places_clean || ', ';
+            END IF;
+            v_places_clean := v_places_clean || v_place;
+        END LOOP;
+    END IF;
+
+    INSERT INTO reservations (id_seance, id_client, id_tarif, id_utilisateur, nb_places, montant_total, places_choisies, statut)
+    VALUES (p_id_seance, p_id_client, p_id_tarif, p_id_utilisateur, p_nb_places, p_montant_total, v_places_clean, 'CONFIRMEE')
     RETURNING id_reservation, numero_billet INTO p_id_reservation, p_numero_billet;
+
+    IF v_places_clean <> '' THEN
+        FOR v_place IN
+            SELECT UPPER(TRIM(val))
+            FROM unnest(string_to_array(v_places_clean, ',')) AS val
+            WHERE TRIM(val) <> ''
+        LOOP
+            SELECT COUNT(*) INTO v_deja_prise
+            FROM places_reservees
+            WHERE id_seance = p_id_seance AND numero_place = v_place;
+
+            IF v_deja_prise > 0 THEN
+                RAISE EXCEPTION 'La place % est déjà réservée pour cette séance.', v_place;
+            END IF;
+
+            INSERT INTO places_reservees (id_reservation, id_seance, numero_place)
+            VALUES (p_id_reservation, p_id_seance, v_place);
+        END LOOP;
+    END IF;
 END;
 $$;
 

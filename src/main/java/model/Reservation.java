@@ -18,6 +18,7 @@ public class Reservation {
     private Integer idUtilisateur;
     private int nbPlaces;
     private double montantTotal;
+    private String placesChoisies;
     private LocalDateTime dateReservation;
     private String statut; // CONFIRMEE, ANNULEE
 
@@ -27,6 +28,14 @@ public class Reservation {
     public Reservation(int idReservation, String numeroBillet, int idSeance, String infoSeance,
                        int idClient, String nomCompletClient, int idTarif, String libelleTarif,
                        Integer idUtilisateur, int nbPlaces, double montantTotal,
+                       LocalDateTime dateReservation, String statut) {
+        this(idReservation, numeroBillet, idSeance, infoSeance, idClient, nomCompletClient,
+                idTarif, libelleTarif, idUtilisateur, nbPlaces, montantTotal, "", dateReservation, statut);
+    }
+
+    public Reservation(int idReservation, String numeroBillet, int idSeance, String infoSeance,
+                       int idClient, String nomCompletClient, int idTarif, String libelleTarif,
+                       Integer idUtilisateur, int nbPlaces, double montantTotal, String placesChoisies,
                        LocalDateTime dateReservation, String statut) {
         this.idReservation = idReservation;
         this.numeroBillet = numeroBillet;
@@ -39,11 +48,13 @@ public class Reservation {
         this.idUtilisateur = idUtilisateur;
         this.nbPlaces = nbPlaces;
         this.montantTotal = montantTotal;
+        this.placesChoisies = placesChoisies;
         this.dateReservation = dateReservation;
         this.statut = statut;
     }
 
     public String genererRecapitulatifBillet() {
+        String siegeInfo = (placesChoisies != null && !placesChoisies.isBlank()) ? placesChoisies : "Placement libre";
         return "========================================\n"
                 + "         CINÉMA LE LUMIÈRE - BILLET     \n"
                 + "========================================\n"
@@ -52,6 +63,7 @@ public class Reservation {
                 + " Séance    : " + infoSeance + "\n"
                 + " Tarif     : " + libelleTarif + "\n"
                 + " Places    : " + nbPlaces + "\n"
+                + " Sièges    : " + siegeInfo + "\n"
                 + " Total     : " + String.format("%.2f Rs", montantTotal) + "\n"
                 + " Statut    : " + statut + "\n"
                 + "========================================";
@@ -147,6 +159,14 @@ public class Reservation {
 
     public void setMontantTotal(double montantTotal) {
         this.montantTotal = montantTotal;
+    }
+
+    public String getPlacesChoisies() {
+        return placesChoisies;
+    }
+
+    public void setPlacesChoisies(String placesChoisies) {
+        this.placesChoisies = placesChoisies;
     }
 
     public LocalDateTime getDateReservation() {

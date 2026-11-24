@@ -3,12 +3,13 @@
 -- =============================================================================
 
 -- 1. UTILISATEURS (Administrateur, Manager, Caissiers)
+-- Mots de passe de test (hachés en BCrypt) : admin123 / manager123 / caissier123
 INSERT INTO utilisateurs (login, mot_de_passe, nom, prenom, role, tentatives_echouees, actif) VALUES
-('admin',     '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Dupont',  'Jean',   'ADMIN',    0, TRUE),
-('manager1',  '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'Laurent', 'Marc',   'MANAGER',  0, TRUE),
-('caissier1', '$2a$10$Dow1z9F9.y7uX8H/v6T9B.X5O1vK8Z6eR8T2pL4M7N0Q3W5E7R9Y2', 'Martin',  'Marie',  'CAISSIER', 0, TRUE),
-('caissier2', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', 'Bernard', 'Lucas',  'CAISSIER', 0, TRUE),
-('caissier3', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW', 'Moreau',  'Sophie', 'CAISSIER', 3, FALSE);
+('admin',     '$2a$10$aXNBlPF14A3gr5gRMm0Jquhqan/5JE9Hbn6BGGEK/yhlH6xIWChAC', 'Dupont',  'Jean',   'ADMIN',    0, TRUE),
+('manager1',  '$2a$10$/iy99H0n6EQ3v8.LV6nVvOTRCGDDhLt.HTKOCVyxN1TKeWr9Ww3sO', 'Laurent', 'Marc',   'MANAGER',  0, TRUE),
+('caissier1', '$2a$10$9761hIsVDdjVYq87nISP4.1oAo0n4I.8TuQXFqhXFaw5d4H05nSeq', 'Martin',  'Marie',  'CAISSIER', 0, TRUE),
+('caissier2', '$2a$10$9761hIsVDdjVYq87nISP4.1oAo0n4I.8TuQXFqhXFaw5d4H05nSeq', 'Bernard', 'Lucas',  'CAISSIER', 0, TRUE),
+('caissier3', '$2a$10$9761hIsVDdjVYq87nISP4.1oAo0n4I.8TuQXFqhXFaw5d4H05nSeq', 'Moreau',  'Sophie', 'CAISSIER', 3, FALSE);
 
 -- 2. SALLES DE PROJECTION DU CINÉMA LE LUMIÈRE
 INSERT INTO salles (nom, capacite, equipement) VALUES
@@ -61,22 +62,33 @@ INSERT INTO clients (nom, prenom, email, telephone, date_inscription) VALUES
 ('Wong',     'Chloé',   'chloe.wong@email.mu',       '+230 5855 6677', '2026-11-01'),
 ('Naidoo',   'Rohan',   'rohan.naidoo@email.mu',     '+230 5966 7788', '2026-11-02');
 
--- 7. RÉSERVATIONS ET BILLETS (Test des procédures stockées et triggers de mise à jour des places)
+-- 7. RÉSERVATIONS ET BILLETS (Avec choix des places, procédures stockées et triggers)
 DO $$
 DECLARE
     v_id_res INT;
     v_billet VARCHAR;
     v_total  DECIMAL(8,2);
 BEGIN
-    CALL sp_creer_reservation(1, 1, 1, 3, 2, v_id_res, v_billet, v_total);
-    CALL sp_creer_reservation(1, 2, 3, 3, 3, v_id_res, v_billet, v_total);
-    CALL sp_creer_reservation(6, 3, 2, 4, 4, v_id_res, v_billet, v_total);
-    CALL sp_creer_reservation(3, 4, 4, 3, 2, v_id_res, v_billet, v_total);
-    CALL sp_creer_reservation(7, 5, 1, 4, 5, v_id_res, v_billet, v_total);
-    CALL sp_creer_reservation(5, 6, 1, 3, 2, v_id_res, v_billet, v_total);
+    CALL sp_creer_reservation(1, 1, 1, 3, 2, 'A1, A2', v_id_res, v_billet, v_total);
+    CALL sp_creer_reservation(1, 2, 3, 3, 3, 'A3, A4, A5', v_id_res, v_billet, v_total);
+    CALL sp_creer_reservation(6, 3, 2, 4, 4, 'B1, B2, B3, B4', v_id_res, v_billet, v_total);
+    CALL sp_creer_reservation(3, 4, 4, 3, 2, 'A1, A2', v_id_res, v_billet, v_total);
+    CALL sp_creer_reservation(7, 5, 1, 4, 5, 'C1, C2, C3, C4, C5', v_id_res, v_billet, v_total);
+    CALL sp_creer_reservation(5, 6, 1, 3, 2, 'D1, D2', v_id_res, v_billet, v_total);
     CALL sp_annuler_reservation(v_id_res, 3);
 END;
 $$;
+
+-- 7b. AVIS CLIENTS SUR LES FILMS (Le trigger trg_maj_note_film recalcule films.note)
+INSERT INTO avis (id_film, id_client, note, commentaire) VALUES
+(1, 1, 8.5, 'Très bon film d''action avec un rythme soutenu.'),
+(1, 2, 7.9, 'Effets spéciaux réussis et scénario captivant.'),
+(2, 3, 7.5, 'Une comédie légère et très agréable à regarder.'),
+(3, 4, 9.0, 'Interprétation bouleversante, film magnifique.'),
+(4, 2, 6.8, 'Suspense efficace jusqu''à la dernière minute.'),
+(5, 5, 8.7, 'Super film d''animation pour toute la famille.'),
+(6, 1, 7.1, 'Charmant et divertissant.'),
+(7, 6, 8.9, 'Immersion spatiale impressionnante sur grand écran.');
 
 -- 8. EXEMPLE DE MODIFICATION TARIFAIRE JOURNALISÉE
 UPDATE tarifs SET prix_unitaire = 360.00 WHERE categorie = 'PLEIN_TARIF';

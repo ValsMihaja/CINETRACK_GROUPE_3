@@ -4,6 +4,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -17,15 +18,54 @@
         <Button text="Actualiser" onAction="#rafraichirTable" styleClass="btn-secondary"/>
     </HBox>
 
-    <Label fx:id="lblMessage" text="" styleClass="msg-error"/>
+    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card">
+        <TextField fx:id="txtRechercheNom" promptText="Nom de salle..." prefWidth="180"/>
+        <TextField fx:id="txtRechercheCapaciteMin" promptText="Capacité min" prefWidth="120"/>
+        <TextField fx:id="txtRechercheEquipement" promptText="Équipement (ex : 4K, IMAX)..." prefWidth="220"/>
+        <Button text="Rechercher" onAction="#onRechercher" styleClass="btn-primary"/>
+        <Button text="Réinitialiser" onAction="#onReinitialiserRecherche" styleClass="btn-secondary"/>
+    </HBox>
 
-    <TableView fx:id="tableSalles" VBox.vgrow="ALWAYS">
-        <columns>
-            <TableColumn fx:id="colId" text="ID" prefWidth="60"/>
-            <TableColumn fx:id="colNom" text="Nom" prefWidth="200"/>
-            <TableColumn fx:id="colCapacite" text="Capacité" prefWidth="120"/>
-            <TableColumn fx:id="colEquipement" text="Équipement" prefWidth="360"/>
-        </columns>
-    </TableView>
+    <Label fx:id="lblMessage" text="" wrapText="true" styleClass="msg-error"/>
+
+    <HBox spacing="14" VBox.vgrow="ALWAYS">
+        <TableView fx:id="tableSalles" HBox.hgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colId" text="ID" prefWidth="50"/>
+                <TableColumn fx:id="colNom" text="Nom" prefWidth="170"/>
+                <TableColumn fx:id="colCapacite" text="Capacité" prefWidth="100"/>
+                <TableColumn fx:id="colEquipement" text="Équipement" prefWidth="280"/>
+            </columns>
+        </TableView>
+
+        <VBox fx:id="paneFormulaire" spacing="10" prefWidth="300" styleClass="card">
+            <Label text="Fiche salle" styleClass="section-title"/>
+
+            <VBox spacing="4">
+                <Label text="Nom *" styleClass="field-label"/>
+                <TextField fx:id="txtNom" promptText="Ex : Salle Lumière"/>
+            </VBox>
+
+            <VBox spacing="4">
+                <Label text="Capacité *" styleClass="field-label"/>
+                <TextField fx:id="txtCapacite" promptText="Ex : 100"/>
+            </VBox>
+
+            <VBox spacing="4">
+                <Label text="Équipement" styleClass="field-label"/>
+                <TextField fx:id="txtEquipement" promptText="Ex : Dolby Atmos + 4K"/>
+            </VBox>
+
+            <HBox spacing="8">
+                <Button text="Ajouter" onAction="#onAjouter" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-primary"/>
+                <Button text="Modifier" onAction="#onModifier" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-secondary"/>
+            </HBox>
+
+            <HBox spacing="8">
+                <Button fx:id="btnSupprimer" text="Supprimer" onAction="#onSupprimer" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-danger"/>
+                <Button text="Vider" onAction="#onVider" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-secondary"/>
+            </HBox>
+        </VBox>
+    </HBox>
 
 </VBox>

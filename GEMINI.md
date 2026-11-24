@@ -1,8 +1,8 @@
 # GEMINI.md — Règles et Mémoire Partagée du Projet CineTrack V2
 
 > **Contexte :** Application Backoffice Desktop **CineTrack V2** pour le **Cinéma Le Lumière** (prestataire **DevCore**, BTS SIO SLAM — Groupe 3).  
-> **Stack technique :** Java 21, JavaFX 21.0.2 (FXML + CSS), Maven (`mvn javafx:run` / `mvn test`), JDBC PostgreSQL (`42.7.3`), JUnit 5 (`5.10.2`).  
-> **Base de données cible :** PostgreSQL `jdbc:postgresql://localhost:5432/cinetrack_groupe3` (8 tables métier, triggers et procédures stockées).
+> **Stack technique :** Java 21, JavaFX 21.0.2 (FXML + CSS), Maven (`mvn javafx:run` / `mvn test`), JDBC PostgreSQL (`42.7.3`), jBCrypt (`0.4`), JUnit 5 (`5.10.2`).  
+> **Base de données cible :** PostgreSQL `jdbc:postgresql://localhost:5432/cinetrack_groupe3` (10 tables métier, triggers et procédures stockées).
 
 ---
 
@@ -35,28 +35,36 @@
 ### 3.1 Configuration, Documentation & Point d'entrée (`racine`, `main/`, `database/`)
 | Élément | Rôle actuel |
 | :--- | :--- |
-| `pom.xml` | Configuration Maven Java 21 : dépendances `javafx-controls` et `javafx-fxml` (`21.0.2`), driver `postgresql` (`42.7.3`), `junit-jupiter` (`5.10.2`), plugins `maven-compiler-plugin` (`3.13.0`) et `javafx-maven-plugin` (`0.0.8`, `mainClass=main.Main`). |
-| `README.md` | Documentation d'architecture MVC Étape 2 et commandes de lancement (`mvn clean javafx:run`, `mvn test`). |
-| `docs/Conception_Etape1_CineTrackV2.md` | Dossier de conception Étape 1 (récapitulatif des diagrammes UML, MLD 8 tables, scripts SQL et jeu de données). |
-| `src/main/java/main/Main.java` | Point d'entrée JavaFX (`Application`) : charge `main-view.fxml` et applique `/css/style.css`. |
+| `pom.xml` | Configuration Maven Java 21 : dépendances `javafx-controls` et `javafx-fxml` (`21.0.2`), driver `postgresql` (`42.7.3`), `jbcrypt` (`0.4`), `junit-jupiter` (`5.10.2`), plugins `maven-compiler-plugin` (`3.13.0`) et `javafx-maven-plugin` (`0.0.8`, `mainClass=main.Main`). |
+| `README.md` | Documentation d'architecture MVC, comptes de test BCrypt, schéma 10 tables et commandes (`mvn javafx:run`, `mvn test`). |
+| `docs/Conception_Etape1_CineTrackV2.md` | Dossier de conception Étape 1 (récapitulatif des diagrammes UML, MLD initial, scripts SQL et jeu de données). |
+| `src/main/java/main/Main.java` | Point d'entrée JavaFX (`Application`) : ouvre `login-view.fxml` et applique `/css/style.css`. |
 | `src/main/java/database/DatabaseConnection.java` | Gestionnaire centralisé JDBC PostgreSQL (`jdbc:postgresql://localhost:5432/cinetrack_groupe3`) avec `getConnection()` et `testConnection()`. |
 
-### 3.2 Couche Controller (`src/main/java/controller/`)
+### 3.2 Couche Controller (`src/main/java/controller/`) & Exceptions (`src/main/java/exception/`)
 | Contrôleur | Vue associée & Rôle actuel |
 | :--- | :--- |
-| `MainControleur.java` | Contrôle `main-view.fxml` : navigation entre les vues (`films`, `salles`, `seances`, `clients`, `tarifs`). |
-| `FilmControleur.java` | Contrôle `films-view.fxml` : affiche la liste des films via `FilmService`. |
-| `SalleControleur.java` | Contrôle `salles-view.fxml` : affiche la liste des salles via `SalleService`. |
+| `LoginControleur.java` | Contrôle `login-view.fxml` : authentification BCrypt et ouverture de `main-view.fxml`. |
+| `MainControleur.java` | Contrôle `main-view.fxml` : navigation (`films`, `salles`, `seances`, `billetterie`, `avis`, `clients`, `tarifs`), affichage session et déconnexion. |
+| `FilmControleur.java` | Contrôle `films-view.fxml` : CRUD films, recherche multicritère, validation et gestion des exceptions. |
+| `SalleControleur.java` | Contrôle `salles-view.fxml` : CRUD salles, recherche multicritère, validation et gestion des exceptions. |
 | `SeanceControleur.java` | Contrôle `seances-view.fxml` : affiche la liste des séances via `SeanceService`. |
+| `BilletterieControleur.java` | Contrôle `billetterie-view.fxml` : réservation avec plan de salle interactif (choix des sièges), calcul tarifaire, billet et annulation. |
+| `AvisControleur.java` | Contrôle `avis-view.fxml` : consultation filtrée par film, ajout d'avis/note et suppression ADMIN. |
 | `ClientControleur.java` | Contrôle `clients-view.fxml` : affiche la liste des clients via `ClientService`. |
 | `TarifControleur.java` | Contrôle `tarifs-view.fxml` : affiche la grille tarifaire via `TarifService`. |
+| `exception/*.java` | Hiérarchie d'exceptions métier : `CineTrackException`, `ValidationException`, `EntiteIntrouvableException`, `AuthentificationException`, `PlaceIndisponibleException`. |
 
 ### 3.3 Couche Service (`src/main/java/service/`)
 | Service | Rôle actuel |
 | :--- | :--- |
-| `FilmService.java` | Reçoit `FilmDao` par constructeur (défaut `FilmDaoImpl`) et expose `listerFilms()`. |
-| `SalleService.java` | Reçoit `SalleDao` par constructeur (défaut `SalleDaoImpl`) et expose `listerSalles()`. |
+| `SessionUtilisateur.java` | Gère l'utilisateur connecté en session et le rôle courant (`estAdmin()`, `estManagerOuPlus()`, `deconnecter()`). |
+| `AuthentificationService.java` | Reçoit `UtilisateurDao` par constructeur : connexion BCrypt, blocage après 3 échecs et journalisation. |
+| `FilmService.java` | Reçoit `FilmDao` par constructeur : lecture, recherche multicritère, CRUD avec validation, contrôle `MANAGER`/`ADMIN` (ajout/modif) et `ADMIN` (suppression). |
+| `SalleService.java` | Reçoit `SalleDao` par constructeur : lecture, recherche multicritère, CRUD avec validation/unicité, contrôle `MANAGER`/`ADMIN` (ajout/modif) et `ADMIN` (suppression). |
 | `SeanceService.java` | Reçoit `SeanceDao` par constructeur (défaut `SeanceDaoImpl`) et expose `listerSeances()`. |
+| `ReservationService.java` | Reçoit `ReservationDao` par constructeur : plan de salle, vérification des sièges libres, calcul tarifaire, réservation et annulation. |
+| `AvisService.java` | Reçoit `AvisDao` par constructeur : lecture par film, ajout avec validation note `[0..10]` et suppression ADMIN. |
 | `ClientService.java` | Reçoit `ClientDao` par constructeur (défaut `ClientDaoImpl`) et expose `listerClients()`. |
 | `TarifService.java` | Reçoit `TarifDao` par constructeur (défaut `TarifDaoImpl`) et expose `listerTarifs()`. |
 
@@ -69,42 +77,72 @@
 | `Seance.java` | Entité POJO table `seances`. |
 | `Client.java` | Entité POJO table `clients`. |
 | `Tarif.java` | Entité POJO table `tarifs`. |
-| `Reservation.java` | Entité POJO table `reservations`. |
+| `Reservation.java` | Entité POJO table `reservations` (incluant `placesChoisies` et récapitulatif billet). |
+| `PlaceReservee.java` | Entité POJO table `places_reservees` (sièges réservés par séance). |
+| `Avis.java` | Entité POJO table `avis` (notes et commentaires clients sur les films). |
 | `LogSecurite.java` | Entité POJO table `logs_securite`. |
 
 ### 3.5 Couche DAO (`src/main/java/dao/` & `src/main/java/impl/`)
 | Interface DAO (`dao/`) | Implémentation JDBC (`impl/`) | Rôle actuel |
 | :--- | :--- | :--- |
-| `FilmDao` | `FilmDaoImpl` | Lecture JDBC `findAll()` sur `films`. |
-| `SalleDao` | `SalleDaoImpl` | Lecture JDBC `findAll()` sur `salles`. |
+| `UtilisateurDao` | `UtilisateurDaoImpl` | Recherche par login et appel `sp_enregistrer_tentative_connexion`. |
+| `FilmDao` | `FilmDaoImpl` | Lecture, recherche multicritère, genres distincts et CRUD JDBC sur `films`. |
+| `SalleDao` | `SalleDaoImpl` | Lecture, recherche multicritère, unicité nom et CRUD JDBC sur `salles`. |
 | `SeanceDao` | `SeanceDaoImpl` | Lecture JDBC `findAll()` sur `seances` avec jointures `films` et `salles`. |
+| `ReservationDao` | `ReservationDaoImpl` | Lecture réservations, places occupées (`places_reservees`), création (`sp_creer_reservation`) et annulation (`sp_annuler_reservation`). |
+| `AvisDao` | `AvisDaoImpl` | Lecture globale / par film, insertion et suppression sur `avis`. |
 | `ClientDao` | `ClientDaoImpl` | Lecture JDBC `findAll()` sur `clients`. |
 | `TarifDao` | `TarifDaoImpl` | Lecture JDBC `findAll()` sur `tarifs`. |
 
 ### 3.6 Ressources Vues FXML & CSS (`src/main/resources/`)
 | Fichier | Rôle actuel |
 | :--- | :--- |
-| `view/main-view.fxml` | Fenêtre principale avec menu latéral et conteneur central. |
-| `view/films-view.fxml` | Vue d'affichage des films. |
-| `view/salles-view.fxml` | Vue d'affichage des salles. |
+| `view/login-view.fxml` | Écran minimaliste de connexion. |
+| `view/main-view.fxml` | Fenêtre principale avec menu latéral, session utilisateur et conteneur central. |
+| `view/films-view.fxml` | Vue CRUD + recherche multicritère des films. |
+| `view/salles-view.fxml` | Vue CRUD + recherche multicritère des salles. |
 | `view/seances-view.fxml` | Vue d'affichage des séances. |
+| `view/billetterie-view.fxml` | Vue de billetterie avec plan de salle interactif pour le choix des places. |
+| `view/avis-view.fxml` | Vue de consultation et saisie des avis clients. |
 | `view/clients-view.fxml` | Vue d'affichage des clients. |
 | `view/tarifs-view.fxml` | Vue d'affichage des tarifs. |
-| `css/style.css` | Feuille de style minimaliste. |
+| `css/style.css` | Feuille de style sobre et minimaliste (cartes, formulaires, boutons, sièges). |
 
 ### 3.7 Base de Données SQL (`sql/`) & Tests (`src/test/`)
 | Fichier | Rôle actuel |
 | :--- | :--- |
-| `sql/v2_create_tables.sql` | Script DDL PostgreSQL créant les 8 tables métier (`utilisateurs`, `salles`, `films`, `seances`, `clients`, `tarifs`, `reservations`, `logs_securite`) et les index associés. |
-| `sql/v2_triggers_procedures.sql` | Déclencheurs (`trg_verif_conflit_seance`, `trg_maj_places_reservation`, `trg_historique_tarifs`, `trg_log_suppression_film`, `trg_log_suppression_salle`) et procédures stockées (`sp_creer_reservation`, `sp_annuler_reservation`, `sp_enregistrer_tentative_connexion`). |
-| `sql/v2_insert_data.sql` | Jeu de données de test initial (utilisateurs, salles, films, séances, clients, tarifs, réservations, logs). |
+| `sql/v2_create_tables.sql` | Script DDL PostgreSQL créant les 10 tables métier (`utilisateurs`, `salles`, `films`, `seances`, `clients`, `tarifs`, `reservations`, `logs_securite`, `avis`, `places_reservees`) et leurs index. |
+| `sql/v2_triggers_procedures.sql` | Déclencheurs (`trg_verif_conflit_seance`, `trg_maj_places_reservation`, `trg_historique_tarifs`, `trg_log_suppression_film`, `trg_log_suppression_salle`, `trg_maj_note_film`) et procédures stockées (`sp_creer_reservation`, `sp_annuler_reservation`, `sp_enregistrer_tentative_connexion`). |
+| `sql/v2_insert_data.sql` | Jeu de données de test initial (vrais hash BCrypt, réservations avec sièges, avis clients). |
 | `sql/v2_requetes_statistiques.sql` | Requêtes SQL d'exploitation et de statistiques. |
 | `sql/v2_script_complet_pgadmin.sql` | Script tout-en-un consolidé pour exécution directe dans pgAdmin 4. |
 | `src/test/java/service/CineTrackArchitectureTest.java` | Tests JUnit 5 validant la connexion PostgreSQL (`cinetrack_groupe3`), l'injection de dépendances par constructeur et la lecture MVC via les 5 services. |
+| `src/test/java/service/CineTrackMetierTest.java` | Tests JUnit 5 validant l'authentification BCrypt, le CRUD + recherche + exceptions Films/Salles, le choix des places / annulation et la validation des avis. |
 
 ---
 
 ## 4. JOURNAL DES MODIFICATIONS DE L'ÉQUIPE
+
+- **2026-11-24 — Contrôle strict des droits par rôle (`CAISSIER` / `MANAGER` / `ADMIN`) sur Films, Salles et Avis :**
+  - **Fichiers modifiés :**
+    - `src/main/java/service/SessionUtilisateur.java`, `FilmService.java`, `SalleService.java` : ajout de `estManagerOuPlus()`, contrôle `MANAGER`/`ADMIN` sur `ajouterFilm`, `modifierFilm`, `ajouterSalle`, `modifierSalle` (et maintien de `ADMIN` seul sur suppression).
+    - `src/main/resources/view/films-view.fxml`, `salles-view.fxml`, `avis-view.fxml` et `src/main/java/controller/FilmControleur.java`, `SalleControleur.java`, `AvisControleur.java` : masquage du formulaire CRUD complet pour `CAISSIER` sur Films/Salles (consultation + recherche uniquement) et masquage du bouton `Supprimer` pour `MANAGER` et `CAISSIER` sur Films, Salles et Avis.
+    - `src/test/java/service/CineTrackMetierTest.java` et `GEMINI.md` : tests des droits `CAISSIER`, `MANAGER`, `ADMIN` mis à jour.
+  - **Vérification :** `mvn test-compile test` (`7/7` tests JUnit 5 passés, 0 échec, 0 erreur).
+  - **Points d'attention :** un `CAISSIER` ne voit plus les boutons d'édition Films/Salles ; un `MANAGER` peut ajouter/modifier mais pas supprimer ; seul `ADMIN` dispose de tous les droits (y compris suppression).
+
+- **2026-11-24 — Étape 3 (CRUD Films & Salles, Recherche multicritère, Exceptions) + Table `avis` + Page Login + Choix des places (10 tables max) :**
+  - **Fichiers créés / modifiés :**
+    - `pom.xml` : ajout de `org.mindrot:jbcrypt:0.4`.
+    - `sql/v2_create_tables.sql`, `sql/v2_triggers_procedures.sql`, `sql/v2_insert_data.sql`, `sql/v2_script_complet_pgadmin.sql` : passage à **10 tables** exactement (`avis` et `places_reservees` ajoutées, colonne `places_choisies` sur `reservations`, trigger `trg_maj_note_film`, libération des places dans `trg_maj_places_reservation`, paramètre `p_places` dans `sp_creer_reservation`, vrais hash BCrypt pour `admin`/`manager1`/`caissier1`..`caissier3`, avis de démonstration). Base `cinetrack_groupe3` réinitialisée avec succès.
+    - `src/main/java/exception/*.java` : `CineTrackException`, `ValidationException`, `EntiteIntrouvableException`, `AuthentificationException`, `PlaceIndisponibleException`.
+    - `src/main/java/model/` : création de `Avis.java` et `PlaceReservee.java`, ajout de `placesChoisies` dans `Reservation.java`.
+    - `src/main/java/dao/` & `impl/` : ajout de `UtilisateurDao`/`UtilisateurDaoImpl`, `ReservationDao`/`ReservationDaoImpl`, `AvisDao`/`AvisDaoImpl`, et enrichissement de `FilmDao`/`FilmDaoImpl` et `SalleDao`/`SalleDaoImpl` (CRUD + recherche multicritère en `PreparedStatement`).
+    - `src/main/java/service/` : ajout de `SessionUtilisateur`, `AuthentificationService`, `ReservationService`, `AvisService`, et enrichissement de `FilmService` et `SalleService` (validations, contrôle rôle `ADMIN` sur suppression).
+    - `src/main/java/controller/` & `src/main/resources/view/` + `css/style.css` + `main/Main.java` : ajout de la page de connexion (`login-view.fxml` / `LoginControleur`), mise à jour de `MainControleur` (`Déconnexion`, menus `Billetterie` et `Avis`), formulaires CRUD + recherche multicritère dans `films-view.fxml`/`FilmControleur` et `salles-view.fxml`/`SalleControleur`, plan de salle interactif pour choisir les places dans `billetterie-view.fxml`/`BilletterieControleur`, et gestion des avis dans `avis-view.fxml`/`AvisControleur`.
+    - `src/test/java/service/CineTrackMetierTest.java`, `README.md` et `GEMINI.md` : tests unitaires et documentation mis à jour.
+  - **Vérification :** `mvn test` exécuté après les dernières modifications (`7/7` tests passés : `CineTrackArchitectureTest` + `CineTrackMetierTest`, 0 échec, 0 erreur) et base `cinetrack_groupe3` vérifiée à 10 tables.
+  - **Points d'attention :** identifiants de test : `admin` / `admin123`, `manager1` / `manager123`, `caissier1` / `caissier123` (`caissier3` est volontairement bloqué) ; penser à exécuter `sql/v2_script_complet_pgadmin.sql` sur tout autre poste pour avoir les 10 tables (`avis` + `places_reservees`) et les vrais hash BCrypt.
 
 - **2026-11-17 — Recentrage strict sur l'Étape 2 uniquement (Interface JavaFX + Architecture MVC + Injection + PostgreSQL) :**
   - **Fichiers créés / modifiés / supprimés :**

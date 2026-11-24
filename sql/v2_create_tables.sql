@@ -1,9 +1,10 @@
 -- =============================================================================
--- CINETRACK V2 - CRÉATION DES 8 TABLES MÉTIER (DDL POSTGRESQL)
+-- CINETRACK V2 - CRÉATION DES 10 TABLES MÉTIER (DDL POSTGRESQL)
 -- Client : Cinéma Le Lumière | Prestataire : DevCore
--- Contrainte respectée : 8 tables (entre 5 et 10 tables)
+-- Contrainte respectée : 10 tables (entre 5 et 10 tables maximum)
 -- =============================================================================
 
+DROP TABLE IF EXISTS places_reservees CASCADE;
 DROP TABLE IF EXISTS logs_securite CASCADE;
 DROP TABLE IF EXISTS historique_tarifs CASCADE;
 DROP TABLE IF EXISTS avis CASCADE;
@@ -80,6 +81,7 @@ CREATE TABLE reservations (
     id_utilisateur   INT          REFERENCES utilisateurs(id_utilisateur) ON DELETE SET NULL,
     nb_places        INT          NOT NULL CHECK (nb_places > 0),
     montant_total    DECIMAL(8,2) NOT NULL CHECK (montant_total >= 0),
+    places_choisies  VARCHAR(255) DEFAULT '',
     date_reservation TIMESTAMP    NOT NULL DEFAULT NOW(),
     statut           VARCHAR(20)  NOT NULL DEFAULT 'CONFIRMEE' CHECK (statut IN ('CONFIRMEE', 'ANNULEE'))
 );
@@ -94,9 +96,30 @@ CREATE TABLE logs_securite (
     date_heure         TIMESTAMP    NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE avis (
+    id_avis     SERIAL PRIMARY KEY,
+    id_film     INT          NOT NULL REFERENCES films(id_film) ON DELETE CASCADE,
+    id_client   INT          NOT NULL REFERENCES clients(id_client) ON DELETE CASCADE,
+    note        DECIMAL(3,1) NOT NULL CHECK (note >= 0 AND note <= 10),
+    commentaire TEXT,
+    date_avis   TIMESTAMP    NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE places_reservees (
+    id_place_reservee SERIAL PRIMARY KEY,
+    id_reservation    INT         NOT NULL REFERENCES reservations(id_reservation) ON DELETE CASCADE,
+    id_seance         INT         NOT NULL REFERENCES seances(id_seance) ON DELETE CASCADE,
+    numero_place      VARCHAR(10) NOT NULL,
+    UNIQUE (id_seance, numero_place)
+);
+
 -- Index pour accélérer les recherches et statistiques
 CREATE INDEX idx_seances_date ON seances(date_seance);
 CREATE INDEX idx_seances_film ON seances(id_film);
 CREATE INDEX idx_seances_salle ON seances(id_salle);
 CREATE INDEX idx_reservations_seance ON reservations(id_seance);
 CREATE INDEX idx_reservations_date ON reservations(date_reservation);
+CREATE INDEX idx_avis_film ON avis(id_film);
+CREATE INDEX idx_avis_client ON avis(id_client);
+CREATE INDEX idx_places_seance ON places_reservees(id_seance);
+CREATE INDEX idx_places_reservation ON places_reservees(id_reservation);

@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -17,16 +20,67 @@
         <Button text="Actualiser" onAction="#rafraichirTable" styleClass="btn-secondary"/>
     </HBox>
 
-    <Label fx:id="lblMessage" text="" styleClass="msg-error"/>
+    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card">
+        <TextField fx:id="txtRechercheMotCle" promptText="Titre ou synopsis..." prefWidth="210"/>
+        <ComboBox fx:id="cbRechercheGenre" promptText="Genre" prefWidth="150"/>
+        <TextField fx:id="txtRechercheDureeMax" promptText="Durée max (min)" prefWidth="120"/>
+        <TextField fx:id="txtRechercheNoteMin" promptText="Note min (/10)" prefWidth="110"/>
+        <Button text="Rechercher" onAction="#onRechercher" styleClass="btn-primary"/>
+        <Button text="Réinitialiser" onAction="#onReinitialiserRecherche" styleClass="btn-secondary"/>
+    </HBox>
 
-    <TableView fx:id="tableFilms" VBox.vgrow="ALWAYS">
-        <columns>
-            <TableColumn fx:id="colId" text="ID" prefWidth="60"/>
-            <TableColumn fx:id="colTitre" text="Titre" prefWidth="280"/>
-            <TableColumn fx:id="colGenre" text="Genre" prefWidth="160"/>
-            <TableColumn fx:id="colDuree" text="Durée (min)" prefWidth="120"/>
-            <TableColumn fx:id="colNote" text="Note" prefWidth="100"/>
-        </columns>
-    </TableView>
+    <Label fx:id="lblMessage" text="" wrapText="true" styleClass="msg-error"/>
+
+    <HBox spacing="14" VBox.vgrow="ALWAYS">
+        <TableView fx:id="tableFilms" HBox.hgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colId" text="ID" prefWidth="50"/>
+                <TableColumn fx:id="colTitre" text="Titre" prefWidth="230"/>
+                <TableColumn fx:id="colGenre" text="Genre" prefWidth="130"/>
+                <TableColumn fx:id="colDuree" text="Durée (min)" prefWidth="95"/>
+                <TableColumn fx:id="colNote" text="Note" prefWidth="70"/>
+            </columns>
+        </TableView>
+
+        <VBox fx:id="paneFormulaire" spacing="10" prefWidth="300" styleClass="card">
+            <Label text="Fiche film" styleClass="section-title"/>
+
+            <VBox spacing="4">
+                <Label text="Titre *" styleClass="field-label"/>
+                <TextField fx:id="txtTitre" promptText="Ex : Le Dernier Train"/>
+            </VBox>
+
+            <VBox spacing="4">
+                <Label text="Genre *" styleClass="field-label"/>
+                <TextField fx:id="txtGenre" promptText="Ex : Action, Drame..."/>
+            </VBox>
+
+            <HBox spacing="10">
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Durée (min) *" styleClass="field-label"/>
+                    <TextField fx:id="txtDuree" promptText="Ex : 120"/>
+                </VBox>
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Note (/10)" styleClass="field-label"/>
+                    <TextField fx:id="txtNote" promptText="Ex : 8.0"/>
+                </VBox>
+            </HBox>
+
+            <VBox spacing="4" VBox.vgrow="ALWAYS">
+                <Label text="Synopsis" styleClass="field-label"/>
+                <TextArea fx:id="txtSynopsis" promptText="Résumé du film..." wrapText="true" prefRowCount="4" VBox.vgrow="ALWAYS"/>
+            </VBox>
+
+            <HBox spacing="8">
+                <Button text="Ajouter" onAction="#onAjouter" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-primary"/>
+                <Button text="Modifier" onAction="#onModifier" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-secondary"/>
+            </HBox>
+
+            <HBox spacing="8">
+                <Button fx:id="btnSupprimer" text="Supprimer" onAction="#onSupprimer" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-danger"/>
+                <Button text="Vider" onAction="#onVider" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-secondary"/>
+            </HBox>
+        </VBox>
+    </HBox>
 
 </VBox>
