@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -13,21 +16,71 @@
       spacing="12">
 
     <HBox alignment="CENTER_LEFT" spacing="12">
-        <Label text="Séances" styleClass="page-title" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        <Label text="Planning des séances" styleClass="page-title" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
         <Button text="Actualiser" onAction="#rafraichirTable" styleClass="btn-secondary"/>
     </HBox>
 
-    <Label fx:id="lblMessage" text="" styleClass="msg-error"/>
+    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card">
+        <DatePicker fx:id="dpRechercheDate" promptText="Date" prefWidth="145"/>
+        <ComboBox fx:id="cbRechercheSalle" promptText="Toutes les salles" prefWidth="180"/>
+        <ComboBox fx:id="cbRechercheFilm" promptText="Tous les films" prefWidth="220"/>
+        <Button text="Rechercher" onAction="#onRechercher" styleClass="btn-primary"/>
+        <Button text="Réinitialiser" onAction="#onReinitialiserRecherche" styleClass="btn-secondary"/>
+    </HBox>
 
-    <TableView fx:id="tableSeances" VBox.vgrow="ALWAYS">
-        <columns>
-            <TableColumn fx:id="colId" text="ID" prefWidth="60"/>
-            <TableColumn fx:id="colFilm" text="Film" prefWidth="250"/>
-            <TableColumn fx:id="colSalle" text="Salle" prefWidth="140"/>
-            <TableColumn fx:id="colDate" text="Date" prefWidth="110"/>
-            <TableColumn fx:id="colHeure" text="Horaire" prefWidth="140"/>
-            <TableColumn fx:id="colPlaces" text="Places dispo" prefWidth="110"/>
-        </columns>
-    </TableView>
+    <Label fx:id="lblMessage" text="" wrapText="true" styleClass="msg-error"/>
+
+    <HBox spacing="14" VBox.vgrow="ALWAYS">
+        <TableView fx:id="tableSeances" HBox.hgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colId" text="ID" prefWidth="50"/>
+                <TableColumn fx:id="colDate" text="Date" prefWidth="95"/>
+                <TableColumn fx:id="colHeure" text="Horaire" prefWidth="120"/>
+                <TableColumn fx:id="colFilm" text="Film" prefWidth="200"/>
+                <TableColumn fx:id="colSalle" text="Salle" prefWidth="120"/>
+                <TableColumn fx:id="colPlaces" text="Places dispo" prefWidth="90"/>
+            </columns>
+        </TableView>
+
+        <VBox fx:id="paneFormulaire" spacing="10" prefWidth="300" styleClass="card">
+            <Label text="Fiche séance" styleClass="section-title"/>
+
+            <VBox spacing="4">
+                <Label text="Film *" styleClass="field-label"/>
+                <ComboBox fx:id="cbFilm" promptText="Choisir un film" maxWidth="Infinity"/>
+            </VBox>
+
+            <VBox spacing="4">
+                <Label text="Salle *" styleClass="field-label"/>
+                <ComboBox fx:id="cbSalle" promptText="Choisir une salle" maxWidth="Infinity"/>
+            </VBox>
+
+            <VBox spacing="4">
+                <Label text="Date *" styleClass="field-label"/>
+                <DatePicker fx:id="dpDate" maxWidth="Infinity"/>
+            </VBox>
+
+            <HBox spacing="10">
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Heure (HH:mm) *" styleClass="field-label"/>
+                    <TextField fx:id="txtHeure" promptText="Ex : 14:30"/>
+                </VBox>
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Places dispo" styleClass="field-label"/>
+                    <TextField fx:id="txtPlacesDispo" promptText="Auto (capacité)"/>
+                </VBox>
+            </HBox>
+
+            <HBox spacing="8">
+                <Button text="Ajouter" onAction="#onAjouter" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-primary"/>
+                <Button text="Modifier" onAction="#onModifier" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-secondary"/>
+            </HBox>
+
+            <HBox spacing="8">
+                <Button fx:id="btnSupprimer" text="Supprimer" onAction="#onSupprimer" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-danger"/>
+                <Button text="Vider" onAction="#onVider" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-secondary"/>
+            </HBox>
+        </VBox>
+    </HBox>
 
 </VBox>

@@ -48,7 +48,7 @@
 | `MainControleur.java` | Contrôle `main-view.fxml` : navigation (`films`, `salles`, `seances`, `billetterie`, `avis`, `clients`, `tarifs`), affichage session et déconnexion. |
 | `FilmControleur.java` | Contrôle `films-view.fxml` : CRUD films, recherche multicritère, validation et gestion des exceptions. |
 | `SalleControleur.java` | Contrôle `salles-view.fxml` : CRUD salles, recherche multicritère, validation et gestion des exceptions. |
-| `SeanceControleur.java` | Contrôle `seances-view.fxml` : affiche la liste des séances via `SeanceService`. |
+| `SeanceControleur.java` | Contrôle `seances-view.fxml` : planning des séances, recherche par date/salle/film, CRUD avec contrôle des rôles et affichage des conflits horaires. |
 | `BilletterieControleur.java` | Contrôle `billetterie-view.fxml` : réservation avec plan de salle interactif (choix des sièges), calcul tarifaire, billet et annulation. |
 | `AvisControleur.java` | Contrôle `avis-view.fxml` : consultation filtrée par film, ajout d'avis/note et suppression ADMIN. |
 | `ClientControleur.java` | Contrôle `clients-view.fxml` : affiche la liste des clients via `ClientService`. |
@@ -62,7 +62,7 @@
 | `AuthentificationService.java` | Reçoit `UtilisateurDao` par constructeur : connexion BCrypt, blocage après 3 échecs et journalisation. |
 | `FilmService.java` | Reçoit `FilmDao` par constructeur : lecture, recherche multicritère, CRUD avec validation, contrôle `MANAGER`/`ADMIN` (ajout/modif) et `ADMIN` (suppression). |
 | `SalleService.java` | Reçoit `SalleDao` par constructeur : lecture, recherche multicritère, CRUD avec validation/unicité, contrôle `MANAGER`/`ADMIN` (ajout/modif) et `ADMIN` (suppression). |
-| `SeanceService.java` | Reçoit `SeanceDao` par constructeur (défaut `SeanceDaoImpl`) et expose `listerSeances()`. |
+| `SeanceService.java` | Reçoit `SeanceDao`, `FilmDao`, `SalleDao` par constructeur : lecture, recherche par date/salle/film, CRUD avec validation, détection des conflits horaires et contrôle `MANAGER`/`ADMIN` (ajout/modif) et `ADMIN` (suppression). |
 | `ReservationService.java` | Reçoit `ReservationDao` par constructeur : plan de salle, vérification des sièges libres, calcul tarifaire, réservation et annulation. |
 | `AvisService.java` | Reçoit `AvisDao` par constructeur : lecture par film, ajout avec validation note `[0..10]` et suppression ADMIN. |
 | `ClientService.java` | Reçoit `ClientDao` par constructeur (défaut `ClientDaoImpl`) et expose `listerClients()`. |
@@ -88,7 +88,7 @@
 | `UtilisateurDao` | `UtilisateurDaoImpl` | Recherche par login et appel `sp_enregistrer_tentative_connexion`. |
 | `FilmDao` | `FilmDaoImpl` | Lecture, recherche multicritère, genres distincts et CRUD JDBC sur `films`. |
 | `SalleDao` | `SalleDaoImpl` | Lecture, recherche multicritère, unicité nom et CRUD JDBC sur `salles`. |
-| `SeanceDao` | `SeanceDaoImpl` | Lecture JDBC `findAll()` sur `seances` avec jointures `films` et `salles`. |
+| `SeanceDao` | `SeanceDaoImpl` | Lecture, recherche par date/salle/film, détection des conflits horaires (`existeConflit`) et CRUD JDBC sur `seances` avec jointures `films` et `salles`. |
 | `ReservationDao` | `ReservationDaoImpl` | Lecture réservations, places occupées (`places_reservees`), création (`sp_creer_reservation`) et annulation (`sp_annuler_reservation`). |
 | `AvisDao` | `AvisDaoImpl` | Lecture globale / par film, insertion et suppression sur `avis`. |
 | `ClientDao` | `ClientDaoImpl` | Lecture JDBC `findAll()` sur `clients`. |
@@ -101,7 +101,7 @@
 | `view/main-view.fxml` | Fenêtre principale avec menu latéral, session utilisateur et conteneur central. |
 | `view/films-view.fxml` | Vue CRUD + recherche multicritère des films. |
 | `view/salles-view.fxml` | Vue CRUD + recherche multicritère des salles. |
-| `view/seances-view.fxml` | Vue d'affichage des séances. |
+| `view/seances-view.fxml` | Vue planning des séances : recherche (date, salle, film) et formulaire CRUD. |
 | `view/billetterie-view.fxml` | Vue de billetterie avec plan de salle interactif pour le choix des places. |
 | `view/avis-view.fxml` | Vue de consultation et saisie des avis clients. |
 | `view/clients-view.fxml` | Vue d'affichage des clients. |
@@ -117,11 +117,20 @@
 | `sql/v2_requetes_statistiques.sql` | Requêtes SQL d'exploitation et de statistiques. |
 | `sql/v2_script_complet_pgadmin.sql` | Script tout-en-un consolidé pour exécution directe dans pgAdmin 4. |
 | `src/test/java/service/CineTrackArchitectureTest.java` | Tests JUnit 5 validant la connexion PostgreSQL (`cinetrack_groupe3`), l'injection de dépendances par constructeur et la lecture MVC via les 5 services. |
-| `src/test/java/service/CineTrackMetierTest.java` | Tests JUnit 5 validant l'authentification BCrypt, le CRUD + recherche + exceptions Films/Salles, le choix des places / annulation et la validation des avis. |
+| `src/test/java/service/CineTrackMetierTest.java` | Tests JUnit 5 validant l'authentification BCrypt, le CRUD + recherche + exceptions Films/Salles/Séances (dont conflits horaires), le choix des places / annulation et la validation des avis. |
 
 ---
 
 ## 4. JOURNAL DES MODIFICATIONS DE L'ÉQUIPE
+
+- **2026-12-01 — Étape 4 : Gestion et programmation des séances (CRUD, planning, recherche et détection des conflits) :**
+  - **Fichiers modifiés :**
+    - `src/main/java/dao/SeanceDao.java` et `src/main/java/impl/SeanceDaoImpl.java` : ajout de `findById`, `rechercher(date, idSalle, idFilm)`, `existeConflit(idSalle, dateSeance, heureDebut, dureeMinutes, idSeanceExclue)`, `insert` (`RETURNING id_seance`), `update` et `delete` en `PreparedStatement`.
+    - `src/main/java/service/SeanceService.java` : ajout de `rechercherSeances`, `ajouterSeance`, `modifierSeance` et `supprimerSeance` avec validation des données, initialisation automatique des places selon la capacité de la salle, détection des conflits d'horaires (applicative + interception du trigger `trg_verif_conflit_seance`) et contrôle des droits (`MANAGER`/`ADMIN` pour ajout/modification, `ADMIN` seul pour suppression).
+    - `src/main/resources/view/seances-view.fxml` et `src/main/java/controller/SeanceControleur.java` : ajout du planning chronologique, des filtres de recherche (date, salle, film) et de la fiche séance CRUD (masquée pour `CAISSIER`, bouton `Supprimer` masqué pour `MANAGER`), sur le même modèle simple que `Films` et `Salles`.
+    - `src/test/java/service/CineTrackMetierTest.java` : ajout de `testSeanceValidationRechercheCrudConflitsEtDroits()`.
+  - **Vérification :** `mvn clean test` exécuté après les modifications (`8/8` tests passés : `2/2` dans `CineTrackArchitectureTest` et `6/6` dans `CineTrackMetierTest`, 0 échec, 0 erreur).
+  - **Points d'attention :** un `CAISSIER` consulte et filtre le planning des séances sans accéder aux boutons d'édition ; un `MANAGER` peut ajouter/modifier une séance mais seul `ADMIN` peut la supprimer ; les chevauchements d'horaires dans une même salle sont bloqués à la fois dans `SeanceService` et par le trigger PostgreSQL `trg_verif_conflit_seance`.
 
 - **2026-11-24 — Contrôle strict des droits par rôle (`CAISSIER` / `MANAGER` / `ADMIN`) sur Films, Salles et Avis :**
   - **Fichiers modifiés :**

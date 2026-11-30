@@ -13,6 +13,8 @@ import model.Tarif;
 import model.Utilisateur;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -178,6 +180,43 @@ public class CineTrackMetierTest {
         } finally {
             avisService.supprimerAvis(avis.getIdAvis(), admin);
             authService.deconnecter();
+        }
+    }
+
+    @Test
+    void testSeanceValidationRechercheCrudConflitsEtDroits() throws Exception {
+        Utilisateur caissier = new Utilisateur("caissier_test", "hash", "Test", "User", "CAISSIER");
+        Utilisateur manager = new Utilisateur("manager_test", "hash", "Test", "Manager", "MANAGER");
+        Utilisateur admin = new Utilisateur("admin_test", "hash", "Test", "Admin", "ADMIN");
+
+        assertThrows(ValidationException.class,
+                () -> seanceService.ajouterSeance(new Seance(1, 1, null, LocalTime.of(14, 0), 100), admin));
+        assertThrows(ValidationException.class,
+                () -> seanceService.ajouterSeance(new Seance(1, 1, LocalDate.of(2026, 11, 6), LocalTime.of(10, 30), 120), admin));
+        assertThrows(AuthentificationException.class,
+                () -> seanceService.ajouterSeance(new Seance(1, 1, LocalDate.of(2026, 12, 20), LocalTime.of(14, 0), 120), caissier));
+
+        LocalDate dateTest = LocalDate.of(2026, 12, 20);
+        Seance creee = seanceService.ajouterSeance(new Seance(1, 1, dateTest, LocalTime.of(14, 0), 120), manager);
+        assertTrue(creee.getIdSeance() > 0);
+        try {
+            assertThrows(ValidationException.class,
+                    () -> seanceService.ajouterSeance(new Seance(2, 1, dateTest, LocalTime.of(15, 0), 120), manager));
+
+            List<Seance> trouvees = seanceService.rechercherSeances(dateTest, 1, 1);
+            assertEquals(1, trouvees.size());
+
+            creee.setHeure(LocalTime.of(16, 30));
+            assertThrows(AuthentificationException.class,
+                    () -> seanceService.modifierSeance(creee, caissier));
+            seanceService.modifierSeance(creee, manager);
+
+            assertThrows(AuthentificationException.class,
+                    () -> seanceService.supprimerSeance(creee.getIdSeance(), caissier));
+            assertThrows(AuthentificationException.class,
+                    () -> seanceService.supprimerSeance(creee.getIdSeance(), manager));
+        } finally {
+            seanceService.supprimerSeance(creee.getIdSeance(), admin);
         }
     }
 }
