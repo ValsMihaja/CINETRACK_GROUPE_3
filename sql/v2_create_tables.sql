@@ -44,7 +44,7 @@ CREATE TABLE films (
     synopsis TEXT
 );
 
-CREATE TABLE seances (
+CREATE TABLE seances ( 
     id_seance    SERIAL PRIMARY KEY,
     id_film      INT  NOT NULL REFERENCES films(id_film) ON DELETE CASCADE,
     id_salle     INT  NOT NULL REFERENCES salles(id_salle) ON DELETE CASCADE,

@@ -36,7 +36,7 @@ INSERT INTO tarifs (categorie, libelle, prix_unitaire, description, actif) VALUE
 ('TARIF_ETUDIANT', 'Tarif Étudiant', 220.00, 'Tarif préférentiel sur présentation d''une carte étudiante valide', TRUE),
 ('ABONNEMENT',     'Abonnement',     180.00, 'Tarif abonné Carte CinéPass Le Lumière',                           TRUE);
 
--- 5. PROGRAMMATION DES SÉANCES (Sans chevauchement d'horaires dans une même salle)
+-- 5. PROGRAMMATION DES SÉANCES (Sans chevauchement d'horaires dans une même salle) ERREURRRRRRRRRRRRRRRRRRRR
 INSERT INTO seances (id_film, id_salle, date_seance, heure, places_dispo) VALUES
 (1, 1, '2026-11-06', '10:00', 120),
 (4, 1, '2026-11-06', '14:00', 120),
@@ -62,7 +62,7 @@ INSERT INTO clients (nom, prenom, email, telephone, date_inscription) VALUES
 ('Wong',     'Chloé',   'chloe.wong@email.mu',       '+230 5855 6677', '2026-11-01'),
 ('Naidoo',   'Rohan',   'rohan.naidoo@email.mu',     '+230 5966 7788', '2026-11-02');
 
--- 7. RÉSERVATIONS ET BILLETS (Avec choix des places, procédures stockées et triggers)
+-- 7. RÉSERVATIONS ET BILLETS (Avec choix des places, procédures stockées et triggers) ERREURRRRRRRRRRRRRRR
 DO $$
 DECLARE
     v_id_res INT;
@@ -79,7 +79,7 @@ BEGIN
 END;
 $$;
 
--- 7b. AVIS CLIENTS SUR LES FILMS (Le trigger trg_maj_note_film recalcule films.note)
+-- 7b. AVIS CLIENTS SUR LES FILMS (Le trigger trg_maj_note_film recalcule films.note) ERREURRRRRRRRRRRRR
 INSERT INTO avis (id_film, id_client, note, commentaire) VALUES
 (1, 1, 8.5, 'Très bon film d''action avec un rythme soutenu.'),
 (1, 2, 7.9, 'Effets spéciaux réussis et scénario captivant.'),
