@@ -77,6 +77,10 @@ public class Tarif {
         return actif;
     }
 
+    public String getActifTexte() {
+        return actif ? "Actif" : "Inactif";
+    }
+
     public void setActif(boolean actif) {
         this.actif = actif;
     }

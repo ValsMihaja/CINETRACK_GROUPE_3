@@ -40,6 +40,9 @@ public class ReservationService {
         if (tarif == null) {
             throw new ValidationException("Veuillez sélectionner un tarif.");
         }
+        if (!tarif.isActif()) {
+            throw new ValidationException("Ce tarif est désactivé.");
+        }
         if (nbPlaces <= 0) {
             throw new ValidationException("Veuillez sélectionner au moins une place.");
         }
@@ -74,6 +77,9 @@ public class ReservationService {
         }
         if (tarif == null) {
             throw new ValidationException("Veuillez sélectionner un tarif.");
+        }
+        if (!tarif.isActif()) {
+            throw new ValidationException("Ce tarif est désactivé.");
         }
         if (placesSelectionnees == null || placesSelectionnees.isEmpty()) {
             throw new ValidationException("Veuillez sélectionner au moins une place sur le plan de salle.");

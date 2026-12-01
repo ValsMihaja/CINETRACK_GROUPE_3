@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -17,16 +20,50 @@
         <Button text="Actualiser" onAction="#rafraichirTable" styleClass="btn-secondary"/>
     </HBox>
 
-    <Label fx:id="lblMessage" text="" styleClass="msg-error"/>
+    <Label fx:id="lblMessage" text="" wrapText="true" styleClass="msg-error"/>
 
-    <TableView fx:id="tableTarifs" VBox.vgrow="ALWAYS">
-        <columns>
-            <TableColumn fx:id="colId" text="ID" prefWidth="60"/>
-            <TableColumn fx:id="colCategorie" text="Catégorie" prefWidth="150"/>
-            <TableColumn fx:id="colLibelle" text="Libellé" prefWidth="170"/>
-            <TableColumn fx:id="colPrix" text="Prix unitaire" prefWidth="120"/>
-            <TableColumn fx:id="colDescription" text="Description" prefWidth="320"/>
-        </columns>
-    </TableView>
+    <HBox spacing="14" VBox.vgrow="ALWAYS">
+        <TableView fx:id="tableTarifs" HBox.hgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colId" text="ID" prefWidth="50"/>
+                <TableColumn fx:id="colCategorie" text="Catégorie" prefWidth="130"/>
+                <TableColumn fx:id="colLibelle" text="Libellé" prefWidth="140"/>
+                <TableColumn fx:id="colPrix" text="Prix" prefWidth="95"/>
+                <TableColumn fx:id="colStatut" text="Statut" prefWidth="75"/>
+                <TableColumn fx:id="colDescription" text="Description" prefWidth="220"/>
+            </columns>
+        </TableView>
+
+        <VBox fx:id="paneFormulaire" spacing="10" prefWidth="300" styleClass="card">
+            <Label text="Modifier le tarif" styleClass="section-title"/>
+
+            <VBox spacing="4">
+                <Label text="Catégorie" styleClass="field-label"/>
+                <TextField fx:id="txtCategorie" editable="false"/>
+            </VBox>
+
+            <VBox spacing="4">
+                <Label text="Libellé *" styleClass="field-label"/>
+                <TextField fx:id="txtLibelle" promptText="Ex : Plein Tarif"/>
+            </VBox>
+
+            <VBox spacing="4">
+                <Label text="Prix unitaire (Rs) *" styleClass="field-label"/>
+                <TextField fx:id="txtPrix" promptText="Ex : 350.00"/>
+            </VBox>
+
+            <VBox spacing="4" VBox.vgrow="ALWAYS">
+                <Label text="Description" styleClass="field-label"/>
+                <TextArea fx:id="txtDescription" promptText="Conditions du tarif..." wrapText="true" prefRowCount="3" VBox.vgrow="ALWAYS"/>
+            </VBox>
+
+            <CheckBox fx:id="chkActif" text="Tarif actif à la vente"/>
+
+            <HBox spacing="8">
+                <Button text="Enregistrer" onAction="#onModifier" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-primary"/>
+                <Button text="Vider" onAction="#onVider" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-secondary"/>
+            </HBox>
+        </VBox>
+    </HBox>
 
 </VBox>

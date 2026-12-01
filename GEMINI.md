@@ -51,8 +51,8 @@
 | `SeanceControleur.java` | Contrôle `seances-view.fxml` : planning des séances, recherche par date/salle/film, CRUD avec contrôle des rôles et affichage des conflits horaires. |
 | `BilletterieControleur.java` | Contrôle `billetterie-view.fxml` : réservation avec plan de salle interactif (choix des sièges), calcul tarifaire, billet et annulation. |
 | `AvisControleur.java` | Contrôle `avis-view.fxml` : consultation filtrée par film, ajout d'avis/note et suppression ADMIN. |
-| `ClientControleur.java` | Contrôle `clients-view.fxml` : affiche la liste des clients via `ClientService`. |
-| `TarifControleur.java` | Contrôle `tarifs-view.fxml` : affiche la grille tarifaire via `TarifService`. |
+| `ClientControleur.java` | Contrôle `clients-view.fxml` : CRUD clients, recherche par nom/prénom/email/téléphone, validation et suppression ADMIN. |
+| `TarifControleur.java` | Contrôle `tarifs-view.fxml` : consultation et modification des tarifs (`MANAGER`/`ADMIN`) avec statut actif/inactif. |
 | `exception/*.java` | Hiérarchie d'exceptions métier : `CineTrackException`, `ValidationException`, `EntiteIntrouvableException`, `AuthentificationException`, `PlaceIndisponibleException`. |
 
 ### 3.3 Couche Service (`src/main/java/service/`)
@@ -65,8 +65,8 @@
 | `SeanceService.java` | Reçoit `SeanceDao`, `FilmDao`, `SalleDao` par constructeur : lecture, recherche par date/salle/film, CRUD avec validation, détection des conflits horaires et contrôle `MANAGER`/`ADMIN` (ajout/modif) et `ADMIN` (suppression). |
 | `ReservationService.java` | Reçoit `ReservationDao` par constructeur : plan de salle, vérification des sièges libres, calcul tarifaire, réservation et annulation. |
 | `AvisService.java` | Reçoit `AvisDao` par constructeur : lecture par film, ajout avec validation note `[0..10]` et suppression ADMIN. |
-| `ClientService.java` | Reçoit `ClientDao` par constructeur (défaut `ClientDaoImpl`) et expose `listerClients()`. |
-| `TarifService.java` | Reçoit `TarifDao` par constructeur (défaut `TarifDaoImpl`) et expose `listerTarifs()`. |
+| `ClientService.java` | Reçoit `ClientDao` par constructeur : lecture, recherche, CRUD avec validation/unicité email et suppression ADMIN. |
+| `TarifService.java` | Reçoit `TarifDao` par constructeur : lecture, liste des tarifs actifs (`listerTarifsActifs`) et modification réservée `MANAGER`/`ADMIN`. |
 
 ### 3.4 Couche Modèle (`src/main/java/model/`)
 | Modèle | Table PostgreSQL & Rôle actuel |
@@ -76,7 +76,7 @@
 | `Salle.java` | Entité POJO table `salles`. |
 | `Seance.java` | Entité POJO table `seances`. |
 | `Client.java` | Entité POJO table `clients`. |
-| `Tarif.java` | Entité POJO table `tarifs`. |
+| `Tarif.java` | Entité POJO table `tarifs` (avec `getPrixTexte()`, `getActifTexte()` et `calculerMontant()`). |
 | `Reservation.java` | Entité POJO table `reservations` (incluant `placesChoisies` et récapitulatif billet). |
 | `PlaceReservee.java` | Entité POJO table `places_reservees` (sièges réservés par séance). |
 | `Avis.java` | Entité POJO table `avis` (notes et commentaires clients sur les films). |
@@ -91,8 +91,8 @@
 | `SeanceDao` | `SeanceDaoImpl` | Lecture, recherche par date/salle/film, détection des conflits horaires (`existeConflit`) et CRUD JDBC sur `seances` avec jointures `films` et `salles`. |
 | `ReservationDao` | `ReservationDaoImpl` | Lecture réservations, places occupées (`places_reservees`), création (`sp_creer_reservation`) et annulation (`sp_annuler_reservation`). |
 | `AvisDao` | `AvisDaoImpl` | Lecture globale / par film, insertion et suppression sur `avis`. |
-| `ClientDao` | `ClientDaoImpl` | Lecture JDBC `findAll()` sur `clients`. |
-| `TarifDao` | `TarifDaoImpl` | Lecture JDBC `findAll()` sur `tarifs`. |
+| `ClientDao` | `ClientDaoImpl` | Lecture, recherche, unicité email (`findByEmail`) et CRUD JDBC sur `clients`. |
+| `TarifDao` | `TarifDaoImpl` | Lecture globale / actifs (`findActifs`), recherche par ID et mise à jour JDBC sur `tarifs`. |
 
 ### 3.6 Ressources Vues FXML & CSS (`src/main/resources/`)
 | Fichier | Rôle actuel |
@@ -104,8 +104,8 @@
 | `view/seances-view.fxml` | Vue planning des séances : recherche (date, salle, film) et formulaire CRUD. |
 | `view/billetterie-view.fxml` | Vue de billetterie avec plan de salle interactif pour le choix des places. |
 | `view/avis-view.fxml` | Vue de consultation et saisie des avis clients. |
-| `view/clients-view.fxml` | Vue d'affichage des clients. |
-| `view/tarifs-view.fxml` | Vue d'affichage des tarifs. |
+| `view/clients-view.fxml` | Vue CRUD + recherche des clients. |
+| `view/tarifs-view.fxml` | Vue consultation et modification des tarifs. |
 | `css/style.css` | Feuille de style sobre et minimaliste (cartes, formulaires, boutons, sièges). |
 
 ### 3.7 Base de Données SQL (`sql/`) & Tests (`src/test/`)
@@ -117,11 +117,22 @@
 | `sql/v2_requetes_statistiques.sql` | Requêtes SQL d'exploitation et de statistiques. |
 | `sql/v2_script_complet_pgadmin.sql` | Script tout-en-un consolidé pour exécution directe dans pgAdmin 4. |
 | `src/test/java/service/CineTrackArchitectureTest.java` | Tests JUnit 5 validant la connexion PostgreSQL (`cinetrack_groupe3`), l'injection de dépendances par constructeur et la lecture MVC via les 5 services. |
-| `src/test/java/service/CineTrackMetierTest.java` | Tests JUnit 5 validant l'authentification BCrypt, le CRUD + recherche + exceptions Films/Salles/Séances (dont conflits horaires), le choix des places / annulation et la validation des avis. |
+| `src/test/java/service/CineTrackMetierTest.java` | Tests JUnit 5 validant l'authentification BCrypt, le CRUD + recherche + exceptions Films/Salles/Séances/Clients, la gestion des Tarifs, le choix des places / annulation et la validation des avis. |
 
 ---
 
 ## 4. JOURNAL DES MODIFICATIONS DE L'ÉQUIPE
+
+- **2026-12-01 — Étape 5 : Gestion des clients (CRUD + recherche) et des tarifs (modification + actif/inactif) :**
+  - **Fichiers modifiés :**
+    - `src/main/java/dao/ClientDao.java`, `src/main/java/impl/ClientDaoImpl.java`, `src/main/java/service/ClientService.java` : ajout de `findById`, `findByEmail`, `rechercher`, `insert` (`RETURNING id_client`), `update` et `delete` en `PreparedStatement`, validations (nom, prénom, format/unicité email, blocage suppression si réservations existantes `SQLState 23503`), ajout/modification pour tout utilisateur connecté et suppression réservée à `ADMIN`.
+    - `src/main/resources/view/clients-view.fxml` et `src/main/java/controller/ClientControleur.java` : ajout de la barre de recherche et du formulaire CRUD client (bouton `Supprimer` masqué si non `ADMIN`).
+    - `src/main/java/model/Tarif.java`, `src/main/java/dao/TarifDao.java`, `src/main/java/impl/TarifDaoImpl.java`, `src/main/java/service/TarifService.java` : ajout de `findActifs`, `findById`, `update` (déclenchant le trigger SQL `trg_historique_tarifs` dans `logs_securite`) et contrôle `MANAGER`/`ADMIN` dans `modifierTarif`.
+    - `src/main/resources/view/tarifs-view.fxml` et `src/main/java/controller/TarifControleur.java` : ajout de la colonne `Statut` et du formulaire de modification (masqué pour `CAISSIER`).
+    - `src/main/java/service/ReservationService.java` et `src/main/java/controller/BilletterieControleur.java` : filtrage des tarifs actifs dans `cbTarif` et refus de réservation sur tarif inactif (complétant les fonctionnalités billetterie déjà en place : places, billets uniques, calcul tarifaire, `sp_creer_reservation`, `sp_annuler_reservation`, trigger `trg_maj_places_reservation`).
+    - `src/test/java/service/CineTrackMetierTest.java` : ajout de `testClientCrudRechercheEtDroits()` et `testTarifModificationCalculEtDroits()`.
+  - **Vérification :** `mvn clean test` exécuté après les modifications (`10/10` tests passés : `2/2` dans `CineTrackArchitectureTest` et `8/8` dans `CineTrackMetierTest`, 0 échec, 0 erreur).
+  - **Points d'attention :** un `CAISSIER` peut créer/modifier/rechercher des clients mais seul `ADMIN` peut en supprimer ; la modification des tarifs est réservée à `MANAGER`/`ADMIN` et journalisée automatiquement dans `logs_securite` par `trg_historique_tarifs`.
 
 - **2026-12-01 — Étape 4 : Gestion et programmation des séances (CRUD, planning, recherche et détection des conflits) :**
   - **Fichiers modifiés :**

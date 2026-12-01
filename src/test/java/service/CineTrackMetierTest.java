@@ -219,4 +219,68 @@ public class CineTrackMetierTest {
             seanceService.supprimerSeance(creee.getIdSeance(), admin);
         }
     }
+
+    @Test
+    void testClientCrudRechercheEtDroits() throws Exception {
+        Utilisateur caissier = new Utilisateur("caissier_test", "hash", "Test", "User", "CAISSIER");
+        Utilisateur manager = new Utilisateur("manager_test", "hash", "Test", "Manager", "MANAGER");
+        Utilisateur admin = new Utilisateur("admin_test", "hash", "Test", "Admin", "ADMIN");
+
+        assertThrows(ValidationException.class,
+                () -> clientService.ajouterClient(new Client("", "Paul", "paul@test.mu", "55551234"), caissier));
+        assertThrows(ValidationException.class,
+                () -> clientService.ajouterClient(new Client("Dupont", "Paul", "email_invalide", "55551234"), caissier));
+
+        Client cree = clientService.ajouterClient(
+                new Client("TestClient", "Lina", "lina.junit@cinetrack.mu", "59001234"), caissier);
+        assertTrue(cree.getIdClient() > 0);
+        try {
+            assertThrows(ValidationException.class,
+                    () -> clientService.ajouterClient(
+                            new Client("Autre", "Nom", "lina.junit@cinetrack.mu", "59009999"), caissier));
+
+            List<Client> trouves = clientService.rechercherClients("lina.junit");
+            assertEquals(1, trouves.size());
+
+            cree.setTelephone("59005678");
+            clientService.modifierClient(cree, caissier);
+
+            assertThrows(AuthentificationException.class,
+                    () -> clientService.supprimerClient(cree.getIdClient(), caissier));
+            assertThrows(AuthentificationException.class,
+                    () -> clientService.supprimerClient(cree.getIdClient(), manager));
+        } finally {
+            clientService.supprimerClient(cree.getIdClient(), admin);
+        }
+    }
+
+    @Test
+    void testTarifModificationCalculEtDroits() throws Exception {
+        Utilisateur caissier = new Utilisateur("caissier_test", "hash", "Test", "User", "CAISSIER");
+        Utilisateur manager = new Utilisateur("manager_test", "hash", "Test", "Manager", "MANAGER");
+
+        Tarif original = tarifService.listerTarifs().get(0);
+        double ancienPrix = original.getPrixUnitaire();
+        String ancienLibelle = original.getLibelle();
+        String ancienneDesc = original.getDescription();
+        boolean ancienActif = original.isActif();
+
+        assertThrows(AuthentificationException.class,
+                () -> tarifService.modifierTarif(original, caissier));
+
+        Tarif invalide = new Tarif(original.getIdTarif(), original.getCategorie(), original.getLibelle(), -10.0, "", true);
+        assertThrows(ValidationException.class,
+                () -> tarifService.modifierTarif(invalide, manager));
+
+        try {
+            Tarif modifie = new Tarif(original.getIdTarif(), original.getCategorie(), ancienLibelle, ancienPrix + 25.0, ancienneDesc, ancienActif);
+            tarifService.modifierTarif(modifie, manager);
+            assertEquals((ancienPrix + 25.0) * 3, reservationService.calculerMontantTotal(modifie, 3), 0.001);
+        } finally {
+            tarifService.modifierTarif(
+                    new Tarif(original.getIdTarif(), original.getCategorie(), ancienLibelle, ancienPrix, ancienneDesc, ancienActif),
+                    manager
+            );
+        }
+    }
 }

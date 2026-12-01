@@ -4,6 +4,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -17,16 +18,58 @@
         <Button text="Actualiser" onAction="#rafraichirTable" styleClass="btn-secondary"/>
     </HBox>
 
-    <Label fx:id="lblMessage" text="" styleClass="msg-error"/>
+    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card">
+        <TextField fx:id="txtRecherche" promptText="Nom, prénom, email ou téléphone..." prefWidth="280"/>
+        <Button text="Rechercher" onAction="#onRechercher" styleClass="btn-primary"/>
+        <Button text="Réinitialiser" onAction="#onReinitialiserRecherche" styleClass="btn-secondary"/>
+    </HBox>
 
-    <TableView fx:id="tableClients" VBox.vgrow="ALWAYS">
-        <columns>
-            <TableColumn fx:id="colId" text="ID" prefWidth="60"/>
-            <TableColumn fx:id="colNom" text="Nom" prefWidth="160"/>
-            <TableColumn fx:id="colPrenom" text="Prénom" prefWidth="160"/>
-            <TableColumn fx:id="colEmail" text="Email" prefWidth="240"/>
-            <TableColumn fx:id="colTelephone" text="Téléphone" prefWidth="150"/>
-        </columns>
-    </TableView>
+    <Label fx:id="lblMessage" text="" wrapText="true" styleClass="msg-error"/>
+
+    <HBox spacing="14" VBox.vgrow="ALWAYS">
+        <TableView fx:id="tableClients" HBox.hgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colId" text="ID" prefWidth="50"/>
+                <TableColumn fx:id="colNom" text="Nom" prefWidth="130"/>
+                <TableColumn fx:id="colPrenom" text="Prénom" prefWidth="130"/>
+                <TableColumn fx:id="colEmail" text="Email" prefWidth="190"/>
+                <TableColumn fx:id="colTelephone" text="Téléphone" prefWidth="120"/>
+            </columns>
+        </TableView>
+
+        <VBox fx:id="paneFormulaire" spacing="10" prefWidth="300" styleClass="card">
+            <Label text="Fiche client" styleClass="section-title"/>
+
+            <VBox spacing="4">
+                <Label text="Nom *" styleClass="field-label"/>
+                <TextField fx:id="txtNom" promptText="Ex : Martin"/>
+            </VBox>
+
+            <VBox spacing="4">
+                <Label text="Prénom *" styleClass="field-label"/>
+                <TextField fx:id="txtPrenom" promptText="Ex : Claire"/>
+            </VBox>
+
+            <VBox spacing="4">
+                <Label text="Email" styleClass="field-label"/>
+                <TextField fx:id="txtEmail" promptText="Ex : claire.martin@email.com"/>
+            </VBox>
+
+            <VBox spacing="4">
+                <Label text="Téléphone" styleClass="field-label"/>
+                <TextField fx:id="txtTelephone" promptText="Ex : 0612345678"/>
+            </VBox>
+
+            <HBox spacing="8">
+                <Button text="Ajouter" onAction="#onAjouter" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-primary"/>
+                <Button text="Modifier" onAction="#onModifier" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-secondary"/>
+            </HBox>
+
+            <HBox spacing="8">
+                <Button fx:id="btnSupprimer" text="Supprimer" onAction="#onSupprimer" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-danger"/>
+                <Button text="Vider" onAction="#onVider" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-secondary"/>
+            </HBox>
+        </VBox>
+    </HBox>
 
 </VBox>

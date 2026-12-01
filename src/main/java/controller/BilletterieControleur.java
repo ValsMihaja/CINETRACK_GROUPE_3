@@ -129,7 +129,7 @@ public class BilletterieControleur {
                 cbClient.setValue(clients.get(0));
             }
 
-            List<Tarif> tarifs = tarifService.listerTarifs();
+            List<Tarif> tarifs = tarifService.listerTarifsActifs();
             cbTarif.setItems(FXCollections.observableArrayList(tarifs));
             if (cbTarif.getValue() == null && !tarifs.isEmpty()) {
                 cbTarif.setValue(tarifs.get(0));
