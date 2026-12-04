@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="controller.AdministrationControleur"
+      spacing="12">
+
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <Label text="Administration &amp; Cybersécurité" styleClass="page-title" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        <Button text="Actualiser" onAction="#rafraichirTout" styleClass="btn-secondary"/>
+    </HBox>
+
+    <Label fx:id="lblMessage" text="" wrapText="true" styleClass="msg-error"/>
+
+    <HBox spacing="14" prefHeight="260">
+        <VBox spacing="8" HBox.hgrow="ALWAYS">
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <Label text="Comptes utilisateurs" styleClass="section-title" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <Button text="Débloquer" onAction="#onDebloquer" styleClass="btn-primary"/>
+                <Button text="Bloquer" onAction="#onBloquer" styleClass="btn-danger"/>
+            </HBox>
+
+            <TableView fx:id="tableUtilisateurs" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="colUserId" text="ID" prefWidth="45"/>
+                    <TableColumn fx:id="colUserLogin" text="Login" prefWidth="110"/>
+                    <TableColumn fx:id="colUserNom" text="Nom complet" prefWidth="160"/>
+                    <TableColumn fx:id="colUserRole" text="Rôle" prefWidth="90"/>
+                    <TableColumn fx:id="colUserStatut" text="Statut" prefWidth="120"/>
+                </columns>
+            </TableView>
+        </VBox>
+
+        <VBox spacing="8" prefWidth="290" styleClass="card">
+            <Label text="Nouveau compte (BCrypt)" styleClass="section-title"/>
+
+            <HBox spacing="8">
+                <TextField fx:id="txtLogin" promptText="Login *" HBox.hgrow="ALWAYS"/>
+                <ComboBox fx:id="cbRole" promptText="Rôle *" prefWidth="115"/>
+            </HBox>
+
+            <HBox spacing="8">
+                <TextField fx:id="txtNom" promptText="Nom *" HBox.hgrow="ALWAYS"/>
+                <TextField fx:id="txtPrenom" promptText="Prénom" HBox.hgrow="ALWAYS"/>
+            </HBox>
+
+            <PasswordField fx:id="txtMotDePasse" promptText="Mot de passe (min 6 car.) *"/>
+
+            <HBox spacing="8">
+                <Button text="Créer le compte" onAction="#onCreerUtilisateur" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-primary"/>
+                <Button text="Vider" onAction="#onViderFormulaire" styleClass="btn-secondary"/>
+            </HBox>
+        </VBox>
+    </HBox>
+
+    <VBox spacing="8" VBox.vgrow="ALWAYS">
+        <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card">
+            <Label text="Journal de sécurité" styleClass="section-title"/>
+            <ComboBox fx:id="cbActionLog" promptText="Toutes les actions" prefWidth="190"/>
+            <TextField fx:id="txtRechercheLog" promptText="Filtrer login, table, détails..." HBox.hgrow="ALWAYS"/>
+            <Button text="Filtrer" onAction="#onFiltrerLogs" styleClass="btn-primary"/>
+            <Button text="Réinitialiser" onAction="#onReinitialiserLogs" styleClass="btn-secondary"/>
+        </HBox>
+
+        <TableView fx:id="tableLogs" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colLogDate" text="Date / Heure" prefWidth="140"/>
+                <TableColumn fx:id="colLogLogin" text="Utilisateur" prefWidth="105"/>
+                <TableColumn fx:id="colLogAction" text="Action" prefWidth="165"/>
+                <TableColumn fx:id="colLogTable" text="Table" prefWidth="100"/>
+                <TableColumn fx:id="colLogDetails" text="Détails" prefWidth="320"/>
+            </columns>
+        </TableView>
+    </VBox>
+
+</VBox>

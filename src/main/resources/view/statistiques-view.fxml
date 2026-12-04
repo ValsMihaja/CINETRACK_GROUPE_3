@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="controller.StatistiqueControleur"
+      spacing="12">
+
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <Label text="Statistiques &amp; Rapports" styleClass="page-title" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+        <Button text="Exporter CSV" onAction="#onExporterCsv" styleClass="btn-primary"/>
+        <Button text="Exporter PDF" onAction="#onExporterPdf" styleClass="btn-primary"/>
+        <Button text="Actualiser" onAction="#rafraichirTout" styleClass="btn-secondary"/>
+    </HBox>
+
+    <HBox spacing="10" alignment="CENTER_LEFT" styleClass="card">
+        <Label text="Du" styleClass="field-label"/>
+        <DatePicker fx:id="dpDebut" promptText="Date début" prefWidth="140"/>
+        <Label text="Au" styleClass="field-label"/>
+        <DatePicker fx:id="dpFin" promptText="Date fin" prefWidth="140"/>
+        <Button text="Filtrer" onAction="#onFiltrer" styleClass="btn-primary"/>
+        <Button text="Toutes dates" onAction="#onReinitialiserPeriode" styleClass="btn-secondary"/>
+    </HBox>
+
+    <Label fx:id="lblMessage" text="" wrapText="true" styleClass="msg-error"/>
+
+    <HBox spacing="12">
+        <VBox spacing="4" styleClass="card" HBox.hgrow="ALWAYS">
+            <Label text="Chiffre d'affaires" styleClass="field-label"/>
+            <Label fx:id="lblKpiCa" text="0.00 Rs" styleClass="kpi-value"/>
+        </VBox>
+        <VBox spacing="4" styleClass="card" HBox.hgrow="ALWAYS">
+            <Label text="Places vendues" styleClass="field-label"/>
+            <Label fx:id="lblKpiPlaces" text="0" styleClass="kpi-value"/>
+        </VBox>
+        <VBox spacing="4" styleClass="card" HBox.hgrow="ALWAYS">
+            <Label text="Taux d'occupation moyen" styleClass="field-label"/>
+            <Label fx:id="lblKpiTaux" text="0.0 %" styleClass="kpi-value"/>
+        </VBox>
+    </HBox>
+
+    <HBox spacing="12" VBox.vgrow="ALWAYS">
+        <VBox spacing="6" HBox.hgrow="ALWAYS">
+            <Label text="Films les plus réservés &amp; notes" styleClass="section-title"/>
+            <TableView fx:id="tableStatFilms" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="colFilmTitre" text="Film" prefWidth="170"/>
+                    <TableColumn fx:id="colFilmGenre" text="Genre" prefWidth="95"/>
+                    <TableColumn fx:id="colFilmNote" text="Note" prefWidth="70"/>
+                    <TableColumn fx:id="colFilmPlaces" text="Places" prefWidth="65"/>
+                    <TableColumn fx:id="colFilmCa" text="CA" prefWidth="95"/>
+                </columns>
+            </TableView>
+        </VBox>
+
+        <VBox spacing="6" prefWidth="340">
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Chiffre d'affaires" styleClass="section-title" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                <ComboBox fx:id="cbModeCa" prefWidth="115"/>
+            </HBox>
+            <TableView fx:id="tableCa" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="colCaPeriode" text="Période" prefWidth="95"/>
+                    <TableColumn fx:id="colCaResa" text="Résa." prefWidth="55"/>
+                    <TableColumn fx:id="colCaPlaces" text="Places" prefWidth="60"/>
+                    <TableColumn fx:id="colCaMontant" text="Montant" prefWidth="105"/>
+                </columns>
+            </TableView>
+        </VBox>
+    </HBox>
+
+    <VBox spacing="6" prefHeight="210">
+        <Label text="Taux d'occupation par salle et par séance" styleClass="section-title"/>
+        <TableView fx:id="tableOccupation" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colOccDate" text="Date" prefWidth="95"/>
+                <TableColumn fx:id="colOccHeure" text="Heure" prefWidth="70"/>
+                <TableColumn fx:id="colOccSalle" text="Salle" prefWidth="130"/>
+                <TableColumn fx:id="colOccFilm" text="Film" prefWidth="210"/>
+                <TableColumn fx:id="colOccOccupees" text="Occupées" prefWidth="85"/>
+                <TableColumn fx:id="colOccCapacite" text="Capacité" prefWidth="80"/>
+                <TableColumn fx:id="colOccTaux" text="Taux" prefWidth="85"/>
+            </columns>
+        </TableView>
+    </VBox>
+
+</VBox>

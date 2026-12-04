@@ -28,6 +28,8 @@
                 <Button fx:id="btnAvis" text="Avis" onAction="#onAfficherAvis" maxWidth="Infinity" styleClass="nav-btn"/>
                 <Button fx:id="btnClients" text="Clients" onAction="#onAfficherClients" maxWidth="Infinity" styleClass="nav-btn"/>
                 <Button fx:id="btnTarifs" text="Tarifs" onAction="#onAfficherTarifs" maxWidth="Infinity" styleClass="nav-btn"/>
+                <Button fx:id="btnStatistiques" text="Statistiques" onAction="#onAfficherStatistiques" maxWidth="Infinity" styleClass="nav-btn"/>
+                <Button fx:id="btnAdministration" text="Administration" onAction="#onAfficherAdministration" maxWidth="Infinity" styleClass="nav-btn"/>
             </VBox>
 
             <Region VBox.vgrow="ALWAYS"/>

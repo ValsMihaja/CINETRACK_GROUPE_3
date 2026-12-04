@@ -45,7 +45,7 @@
 | Contrôleur | Vue associée & Rôle actuel |
 | :--- | :--- |
 | `LoginControleur.java` | Contrôle `login-view.fxml` : authentification BCrypt et ouverture de `main-view.fxml`. |
-| `MainControleur.java` | Contrôle `main-view.fxml` : navigation (`films`, `salles`, `seances`, `billetterie`, `avis`, `clients`, `tarifs`), affichage session et déconnexion. |
+| `MainControleur.java` | Contrôle `main-view.fxml` : navigation (`films`, `salles`, `seances`, `billetterie`, `avis`, `clients`, `tarifs`, `statistiques`, `administration` réservée `ADMIN`), affichage session et déconnexion. |
 | `FilmControleur.java` | Contrôle `films-view.fxml` : CRUD films, recherche multicritère, validation et gestion des exceptions. |
 | `SalleControleur.java` | Contrôle `salles-view.fxml` : CRUD salles, recherche multicritère, validation et gestion des exceptions. |
 | `SeanceControleur.java` | Contrôle `seances-view.fxml` : planning des séances, recherche par date/salle/film, CRUD avec contrôle des rôles et affichage des conflits horaires. |
@@ -53,6 +53,8 @@
 | `AvisControleur.java` | Contrôle `avis-view.fxml` : consultation filtrée par film, ajout d'avis/note et suppression ADMIN. |
 | `ClientControleur.java` | Contrôle `clients-view.fxml` : CRUD clients, recherche par nom/prénom/email/téléphone, validation et suppression ADMIN. |
 | `TarifControleur.java` | Contrôle `tarifs-view.fxml` : consultation et modification des tarifs (`MANAGER`/`ADMIN`) avec statut actif/inactif. |
+| `StatistiqueControleur.java` | Contrôle `statistiques-view.fxml` : KPIs, films les plus réservés, taux d'occupation, CA jour/mois et exports CSV/PDF. |
+| `AdministrationControleur.java` | Contrôle `administration-view.fxml` (`ADMIN`) : gestion des comptes utilisateurs (création BCrypt, blocage/déblocage) et consultation filtrée des logs de sécurité. |
 | `exception/*.java` | Hiérarchie d'exceptions métier : `CineTrackException`, `ValidationException`, `EntiteIntrouvableException`, `AuthentificationException`, `PlaceIndisponibleException`. |
 
 ### 3.3 Couche Service (`src/main/java/service/`)
@@ -67,6 +69,9 @@
 | `AvisService.java` | Reçoit `AvisDao` par constructeur : lecture par film, ajout avec validation note `[0..10]` et suppression ADMIN. |
 | `ClientService.java` | Reçoit `ClientDao` par constructeur : lecture, recherche, CRUD avec validation/unicité email et suppression ADMIN. |
 | `TarifService.java` | Reçoit `TarifDao` par constructeur : lecture, liste des tarifs actifs (`listerTarifsActifs`) et modification réservée `MANAGER`/`ADMIN`. |
+| `AdministrationService.java` | Reçoit `UtilisateurDao` et `LogSecuriteDao` par constructeur : gestion des comptes (BCrypt, blocage/déblocage) et consultation des logs réservée `ADMIN`. |
+| `StatistiqueService.java` | Reçoit `StatistiqueDao` par constructeur : films les plus réservés, taux d'occupation, CA jour/mois et calculs KPIs. |
+| `ExportService.java` | Génère les rapports statistiques en CSV (UTF-8 Excel) et PDF 1.4 natif. |
 
 ### 3.4 Couche Modèle (`src/main/java/model/`)
 | Modèle | Table PostgreSQL & Rôle actuel |
@@ -81,11 +86,14 @@
 | `PlaceReservee.java` | Entité POJO table `places_reservees` (sièges réservés par séance). |
 | `Avis.java` | Entité POJO table `avis` (notes et commentaires clients sur les films). |
 | `LogSecurite.java` | Entité POJO table `logs_securite`. |
+| `StatFilm.java` | Modèle statistique des films les plus réservés (places vendues, CA, note). |
+| `StatOccupation.java` | Modèle statistique du taux d'occupation par salle et par séance. |
+| `StatChiffreAffaires.java` | Modèle statistique du chiffre d'affaires par jour ou par mois. |
 
 ### 3.5 Couche DAO (`src/main/java/dao/` & `src/main/java/impl/`)
 | Interface DAO (`dao/`) | Implémentation JDBC (`impl/`) | Rôle actuel |
 | :--- | :--- | :--- |
-| `UtilisateurDao` | `UtilisateurDaoImpl` | Recherche par login et appel `sp_enregistrer_tentative_connexion`. |
+| `UtilisateurDao` | `UtilisateurDaoImpl` | Lecture, création, blocage/déblocage, suppression et appel `sp_enregistrer_tentative_connexion`. |
 | `FilmDao` | `FilmDaoImpl` | Lecture, recherche multicritère, genres distincts et CRUD JDBC sur `films`. |
 | `SalleDao` | `SalleDaoImpl` | Lecture, recherche multicritère, unicité nom et CRUD JDBC sur `salles`. |
 | `SeanceDao` | `SeanceDaoImpl` | Lecture, recherche par date/salle/film, détection des conflits horaires (`existeConflit`) et CRUD JDBC sur `seances` avec jointures `films` et `salles`. |
@@ -93,6 +101,8 @@
 | `AvisDao` | `AvisDaoImpl` | Lecture globale / par film, insertion et suppression sur `avis`. |
 | `ClientDao` | `ClientDaoImpl` | Lecture, recherche, unicité email (`findByEmail`) et CRUD JDBC sur `clients`. |
 | `TarifDao` | `TarifDaoImpl` | Lecture globale / actifs (`findActifs`), recherche par ID et mise à jour JDBC sur `tarifs`. |
+| `LogSecuriteDao` | `LogSecuriteDaoImpl` | Lecture, filtrage par action/mot-clé et insertion JDBC dans `logs_securite`. |
+| `StatistiqueDao` | `StatistiqueDaoImpl` | Requêtes JDBC statistiques : films les plus réservés, taux d'occupation, CA par jour et par mois. |
 
 ### 3.6 Ressources Vues FXML & CSS (`src/main/resources/`)
 | Fichier | Rôle actuel |
@@ -106,6 +116,8 @@
 | `view/avis-view.fxml` | Vue de consultation et saisie des avis clients. |
 | `view/clients-view.fxml` | Vue CRUD + recherche des clients. |
 | `view/tarifs-view.fxml` | Vue consultation et modification des tarifs. |
+| `view/statistiques-view.fxml` | Vue tableau de bord statistiques, filtres période et exports CSV/PDF. |
+| `view/administration-view.fxml` | Vue `ADMIN` de gestion des comptes utilisateurs et consultation du journal de sécurité. |
 | `css/style.css` | Feuille de style sobre et minimaliste (cartes, formulaires, boutons, sièges). |
 
 ### 3.7 Base de Données SQL (`sql/`) & Tests (`src/test/`)
@@ -122,6 +134,15 @@
 ---
 
 ## 4. JOURNAL DES MODIFICATIONS DE L'ÉQUIPE
+
+- **2026-12-04 — Finalisation du projet (Étapes 6, 7 et 8 : Administration/Logs, Statistiques/Exports CSV & PDF et Validation générale) :**
+  - **Fichiers créés / modifiés :**
+    - **Étape 6 (Cybersécurité & Administration) :** création de `dao/LogSecuriteDao.java`, `impl/LogSecuriteDaoImpl.java`, `service/AdministrationService.java`, `controller/AdministrationControleur.java`, `view/administration-view.fxml` ; enrichissement de `dao/UtilisateurDao.java` et `impl/UtilisateurDaoImpl.java` (`findAll`, `findById`, `insert`, `debloquer`, `bloquer`, `delete`). Gestion des comptes (création avec hachage BCrypt, blocage/déblocage) et consultation filtrée de `logs_securite` réservées à `ADMIN`.
+    - **Étape 7 (Statistiques & Exports) :** création de `model/StatFilm.java`, `model/StatOccupation.java`, `model/StatChiffreAffaires.java`, `dao/StatistiqueDao.java`, `impl/StatistiqueDaoImpl.java`, `service/StatistiqueService.java`, `service/ExportService.java`, `controller/StatistiqueControleur.java`, `view/statistiques-view.fxml`. Affichage des KPIs, films les plus réservés & notes, taux d'occupation par séance, CA par jour/mois et exports CSV (UTF-8 Excel) et PDF 1.4 natif (sans dépendance Maven supplémentaire).
+    - **Navigation & Style :** mise à jour de `view/main-view.fxml`, `controller/MainControleur.java` (menu `Statistiques` et menu `Administration` masqué si non `ADMIN`) et `css/style.css` (`.kpi-value`).
+    - **Étape 8 (Validation générale & Tests) :** mise à jour de `src/test/java/service/CineTrackArchitectureTest.java` et ajout de `testAdministrationUtilisateursEtLogsSecurite()` et `testStatistiquesEtExportsCsvPdf()` dans `src/test/java/service/CineTrackMetierTest.java`.
+  - **Vérification :** `mvn clean test` exécuté avec succès (**12/12 tests passés** : `2/2` dans `CineTrackArchitectureTest` et `10/10` dans `CineTrackMetierTest`, 0 échec, 0 erreur).
+  - **Points d'attention :** l'onglet `Administration` n'est affiché et autorisé que pour le rôle `ADMIN` ; l'export PDF utilise du PDF 1.4 natif avec police Courier `WinAnsiEncoding` (zéro dépendance supplémentaire dans `pom.xml`).
 
 - **2026-12-01 — Étape 5 : Gestion des clients (CRUD + recherche) et des tarifs (modification + actif/inactif) :**
   - **Fichiers modifiés :**

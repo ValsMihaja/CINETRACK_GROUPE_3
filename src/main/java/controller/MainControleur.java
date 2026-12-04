@@ -39,6 +39,12 @@ public class MainControleur {
     private Button btnTarifs;
 
     @FXML
+    private Button btnStatistiques;
+
+    @FXML
+    private Button btnAdministration;
+
+    @FXML
     private Label lblUtilisateur;
 
     @FXML
@@ -53,6 +59,10 @@ public class MainControleur {
             lblUtilisateur.setText(utilisateur.getNomComplet() + "\n(" + utilisateur.getRole() + ")");
         } else {
             lblUtilisateur.setText("Non connecté");
+        }
+        if (!SessionUtilisateur.estAdmin()) {
+            btnAdministration.setVisible(false);
+            btnAdministration.setManaged(false);
         }
         onAfficherFilms();
     }
@@ -93,6 +103,16 @@ public class MainControleur {
     }
 
     @FXML
+    private void onAfficherStatistiques() {
+        chargerVue("/view/statistiques-view.fxml", btnStatistiques);
+    }
+
+    @FXML
+    private void onAfficherAdministration() {
+        chargerVue("/view/administration-view.fxml", btnAdministration);
+    }
+
+    @FXML
     private void onDeconnecter() {
         authentificationService.deconnecter();
         try {
@@ -118,7 +138,10 @@ public class MainControleur {
             Parent vue = FXMLLoader.load(getClass().getResource(fxmlPath));
             contentPane.getChildren().setAll(vue);
 
-            Button[] boutons = {btnFilms, btnSalles, btnSeances, btnBilletterie, btnAvis, btnClients, btnTarifs};
+            Button[] boutons = {
+                    btnFilms, btnSalles, btnSeances, btnBilletterie,
+                    btnAvis, btnClients, btnTarifs, btnStatistiques, btnAdministration
+            };
             for (Button btn : boutons) {
                 btn.getStyleClass().remove("nav-btn-active");
             }

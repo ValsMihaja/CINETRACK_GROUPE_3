@@ -6,13 +6,20 @@ import exception.ValidationException;
 import model.Avis;
 import model.Client;
 import model.Film;
+import model.LogSecurite;
 import model.Reservation;
 import model.Salle;
 import model.Seance;
+import model.StatChiffreAffaires;
+import model.StatFilm;
+import model.StatOccupation;
 import model.Tarif;
 import model.Utilisateur;
 import org.junit.jupiter.api.Test;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -33,6 +40,9 @@ public class CineTrackMetierTest {
     private final TarifService tarifService = new TarifService();
     private final ReservationService reservationService = new ReservationService();
     private final AvisService avisService = new AvisService();
+    private final AdministrationService adminService = new AdministrationService();
+    private final StatistiqueService statistiqueService = new StatistiqueService();
+    private final ExportService exportService = new ExportService();
 
     @Test
     void testAuthentificationBCryptEtBlocage() throws Exception {
@@ -281,6 +291,84 @@ public class CineTrackMetierTest {
                     new Tarif(original.getIdTarif(), original.getCategorie(), ancienLibelle, ancienPrix, ancienneDesc, ancienActif),
                     manager
             );
+        }
+    }
+
+    @Test
+    void testAdministrationUtilisateursEtLogsSecurite() throws Exception {
+        Utilisateur caissier = new Utilisateur("caissier_test", "hash", "Test", "User", "CAISSIER");
+        Utilisateur manager = new Utilisateur("manager_test", "hash", "Test", "Manager", "MANAGER");
+        Utilisateur admin = authService.connecter("admin", "admin123");
+
+        assertThrows(AuthentificationException.class, () -> adminService.listerUtilisateurs(caissier));
+        assertThrows(AuthentificationException.class, () -> adminService.listerLogs(manager));
+        assertThrows(ValidationException.class,
+                () -> adminService.creerUtilisateur("ab", "secret123", "Nom", "Prenom", "CAISSIER", admin));
+        assertThrows(ValidationException.class,
+                () -> adminService.creerUtilisateur("junit_user", "123", "Nom", "Prenom", "CAISSIER", admin));
+
+        Utilisateur cree = adminService.creerUtilisateur(
+                "junit_secu", "motdepasse123", "Secu", "Test", "CAISSIER", admin);
+        assertTrue(cree.getIdUtilisateur() > 0);
+        try {
+            Utilisateur connecte = authService.connecter("junit_secu", "motdepasse123");
+            assertEquals("junit_secu", connecte.getLogin());
+
+            adminService.bloquerCompte(cree.getIdUtilisateur(), admin);
+            assertThrows(AuthentificationException.class,
+                    () -> authService.connecter("junit_secu", "motdepasse123"));
+
+            adminService.debloquerCompte(cree.getIdUtilisateur(), admin);
+            Utilisateur reconnecte = authService.connecter("junit_secu", "motdepasse123");
+            assertEquals("CAISSIER", reconnecte.getRole());
+
+            List<LogSecurite> logs = adminService.rechercherLogs("CREATION_UTILISATEUR", "junit_secu", admin);
+            assertFalse(logs.isEmpty());
+        } finally {
+            adminService.supprimerUtilisateur(cree.getIdUtilisateur(), admin);
+            authService.deconnecter();
+        }
+    }
+
+    @Test
+    void testStatistiquesEtExportsCsvPdf() throws Exception {
+        assertThrows(ValidationException.class, () -> statistiqueService.listerFilmsLesPlusReserves(
+                LocalDate.of(2026, 12, 31), LocalDate.of(2026, 1, 1)));
+
+        List<StatFilm> statsFilms = statistiqueService.listerFilmsLesPlusReserves(null, null);
+        List<StatOccupation> occupations = statistiqueService.listerTauxOccupation(null, null);
+        List<StatChiffreAffaires> caJour = statistiqueService.listerChiffreAffairesParJour(null, null);
+        List<StatChiffreAffaires> caMois = statistiqueService.listerChiffreAffairesParMois();
+
+        assertFalse(statsFilms.isEmpty());
+        assertFalse(occupations.isEmpty());
+        assertNotNull(caJour);
+        assertNotNull(caMois);
+
+        double caTotal = statistiqueService.calculerChiffreAffairesTotal(statsFilms);
+        int totalPlaces = statistiqueService.calculerTotalPlacesVendues(statsFilms);
+        double tauxMoyen = statistiqueService.calculerTauxOccupationMoyen(occupations);
+        assertTrue(caTotal >= 0);
+        assertTrue(totalPlaces >= 0);
+        assertTrue(tauxMoyen >= 0 && tauxMoyen <= 100);
+
+        File csvFile = Files.createTempFile("cinetrack_test_", ".csv").toFile();
+        File pdfFile = Files.createTempFile("cinetrack_test_", ".pdf").toFile();
+        try {
+            exportService.exporterStatistiquesCsv(csvFile, null, null, statsFilms, occupations, caMois);
+            String csvContenu = Files.readString(csvFile.toPath(), StandardCharsets.UTF_8);
+            assertTrue(csvContenu.contains("FILMS LES PLUS RÉSERVÉS"));
+            assertTrue(csvContenu.contains("TAUX D'OCCUPATION DES SALLES"));
+
+            exportService.exporterStatistiquesPdf(pdfFile, null, null, statsFilms, occupations, caMois,
+                    caTotal, totalPlaces, tauxMoyen);
+            String pdfContenu = Files.readString(pdfFile.toPath(), StandardCharsets.ISO_8859_1);
+            assertTrue(pdfContenu.startsWith("%PDF-1.4"));
+            assertTrue(pdfContenu.contains("%%EOF"));
+            assertTrue(pdfFile.length() > 300);
+        } finally {
+            csvFile.delete();
+            pdfFile.delete();
         }
     }
 }
