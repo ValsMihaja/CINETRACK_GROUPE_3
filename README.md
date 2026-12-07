@@ -23,15 +23,16 @@ DatabaseConnection -> PostgreSQL (cinetrack_groupe3)
 - `src/main/java/main/Main.java` : point d'entrée JavaFX (ouvre `login-view.fxml`)
 - `src/main/java/database/DatabaseConnection.java` : connexion PostgreSQL (`cinetrack_groupe3`)
 - `src/main/java/exception/` : `CineTrackException`, `ValidationException`, `EntiteIntrouvableException`, `AuthentificationException`, `PlaceIndisponibleException`
-- `src/main/java/model/` : entités POJO (`Film`, `Salle`, `Seance`, `Client`, `Tarif`, `Reservation`, `PlaceReservee`, `Avis`, `Utilisateur`, `LogSecurite`)
-- `src/main/java/dao/` : interfaces `FilmDao`, `SalleDao`, `SeanceDao`, `ClientDao`, `TarifDao`, `ReservationDao`, `AvisDao`, `UtilisateurDao`
+- `src/main/java/model/` : entités POJO (`Film`, `Salle`, `Seance`, `Client`, `Tarif`, `Reservation`, `PlaceReservee`, `Avis`, `Utilisateur`, `LogSecurite`, `StatFilm`, `StatOccupation`, `StatChiffreAffaires`)
+- `src/main/java/dao/` : interfaces `FilmDao`, `SalleDao`, `SeanceDao`, `ClientDao`, `TarifDao`, `ReservationDao`, `AvisDao`, `UtilisateurDao`, `LogSecuriteDao`, `StatistiqueDao`
 - `src/main/java/impl/` : implémentations JDBC PostgreSQL (`*DaoImpl`)
-- `src/main/java/service/` : `AuthentificationService`, `SessionUtilisateur`, `FilmService`, `SalleService`, `SeanceService`, `ClientService`, `TarifService`, `ReservationService`, `AvisService`
-- `src/main/java/controller/` : `LoginControleur`, `MainControleur`, `FilmControleur`, `SalleControleur`, `SeanceControleur`, `BilletterieControleur`, `AvisControleur`, `ClientControleur`, `TarifControleur`
-- `src/main/resources/view/` : `login-view.fxml`, `main-view.fxml`, `films-view.fxml`, `salles-view.fxml`, `seances-view.fxml`, `billetterie-view.fxml`, `avis-view.fxml`, `clients-view.fxml`, `tarifs-view.fxml`
+- `src/main/java/service/` : `AuthentificationService`, `SessionUtilisateur`, `AdministrationService`, `FilmService`, `SalleService`, `SeanceService`, `ClientService`, `TarifService`, `ReservationService`, `AvisService`, `StatistiqueService`, `ExportService`
+- `src/main/java/controller/` : `LoginControleur`, `MainControleur`, `FilmControleur`, `SalleControleur`, `SeanceControleur`, `BilletterieControleur`, `AvisControleur`, `ClientControleur`, `TarifControleur`, `StatistiqueControleur`, `AdministrationControleur`
+- `src/main/resources/view/` : `login-view.fxml`, `main-view.fxml`, `films-view.fxml`, `salles-view.fxml`, `seances-view.fxml`, `billetterie-view.fxml`, `avis-view.fxml`, `clients-view.fxml`, `tarifs-view.fxml`, `statistiques-view.fxml`, `administration-view.fxml`
 - `src/main/resources/css/style.css` : feuille de style CSS minimaliste
 - `sql/` : scripts DDL/triggers/procédures/données (`10` tables : `utilisateurs`, `salles`, `films`, `seances`, `clients`, `tarifs`, `reservations`, `logs_securite`, `avis`, `places_reservees`)
-- `src/test/java/service/` : `CineTrackArchitectureTest`, `CineTrackMetierTest`
+- `docs/` : `Conception_Etape1_CineTrackV2.md`, `Cahier_Recette_et_Livraison_CineTrackV2.md`
+- `src/test/java/service/` : `CineTrackArchitectureTest`, `CineTrackMetierTest`, `CineTrackValidationFinaleTest`
 
 ## 3. Comptes de test (connexion)
 

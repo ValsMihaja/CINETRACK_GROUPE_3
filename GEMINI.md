@@ -38,6 +38,7 @@
 | `pom.xml` | Configuration Maven Java 21 : dépendances `javafx-controls` et `javafx-fxml` (`21.0.2`), driver `postgresql` (`42.7.3`), `jbcrypt` (`0.4`), `junit-jupiter` (`5.10.2`), plugins `maven-compiler-plugin` (`3.13.0`) et `javafx-maven-plugin` (`0.0.8`, `mainClass=main.Main`). |
 | `README.md` | Documentation d'architecture MVC, comptes de test BCrypt, schéma 10 tables et commandes (`mvn javafx:run`, `mvn test`). |
 | `docs/Conception_Etape1_CineTrackV2.md` | Dossier de conception Étape 1 (récapitulatif des diagrammes UML, MLD initial, scripts SQL et jeu de données). |
+| `docs/Cahier_Recette_et_Livraison_CineTrackV2.md` | Cahier de recette final (16/16 tests JUnit 5), scénario de démonstration soutenance et checklist des livrables. |
 | `src/main/java/main/Main.java` | Point d'entrée JavaFX (`Application`) : ouvre `login-view.fxml` et applique `/css/style.css`. |
 | `src/main/java/database/DatabaseConnection.java` | Gestionnaire centralisé JDBC PostgreSQL (`jdbc:postgresql://localhost:5432/cinetrack_groupe3`) avec `getConnection()` et `testConnection()`. |
 
@@ -129,11 +130,20 @@
 | `sql/v2_requetes_statistiques.sql` | Requêtes SQL d'exploitation et de statistiques. |
 | `sql/v2_script_complet_pgadmin.sql` | Script tout-en-un consolidé pour exécution directe dans pgAdmin 4. |
 | `src/test/java/service/CineTrackArchitectureTest.java` | Tests JUnit 5 validant la connexion PostgreSQL (`cinetrack_groupe3`), l'injection de dépendances par constructeur et la lecture MVC via les 5 services. |
-| `src/test/java/service/CineTrackMetierTest.java` | Tests JUnit 5 validant l'authentification BCrypt, le CRUD + recherche + exceptions Films/Salles/Séances/Clients, la gestion des Tarifs, le choix des places / annulation et la validation des avis. |
+| `src/test/java/service/CineTrackMetierTest.java` | Tests JUnit 5 validant l'authentification BCrypt, le CRUD + recherche + exceptions Films/Salles/Séances/Clients, la gestion des Tarifs, le choix des places / annulation, la validation des avis, l'administration/logs et les statistiques/exports. |
+| `src/test/java/service/CineTrackValidationFinaleTest.java` | Suite de recette finale JUnit 5 (conflits séances même salle/autre salle, blocage réel 3 échecs + déblocage, cohérence exacte CA/taux d'occupation avec PostgreSQL, scénario complet bout-en-bout). |
 
 ---
 
 ## 4. JOURNAL DES MODIFICATIONS DE L'ÉQUIPE
+
+- **2026-12-08 — Recette complète (6 axes du planning) & Livrables de livraison finale :**
+  - **Fichiers créés / modifiés :**
+    - `src/test/java/service/CineTrackValidationFinaleTest.java` : ajout de 4 tests de validation générale couvrant les chevauchements de séances (même salle bloquée vs salle différente autorisée), le blocage réel après 3 tentatives échouées + déblocage ADMIN, la vérification exacte de la cohérence du chiffre d'affaires et du taux d'occupation avec les données réelles PostgreSQL, et un scénario complet bout-en-bout reliant tous les modules (Film → Salle → Séance → Client → Billetterie → Avis/Trigger → Stats → Exports CSV/PDF → Annulation).
+    - `docs/Cahier_Recette_et_Livraison_CineTrackV2.md` : cahier de recette complet aligné sur les 7 jalons, scénario de démonstration prêt pour la soutenance et checklist des livrables.
+    - `README.md` : mise à jour de l'arborescence finale du projet (modules Administration, Statistiques/Exports, documentation et tests).
+  - **Vérification :** `mvn clean test` exécuté avec succès (**16/16 tests passés** : `2/2` dans `CineTrackArchitectureTest`, `10/10` dans `CineTrackMetierTest` et `4/4` dans `CineTrackValidationFinaleTest`, 0 échec, 0 erreur).
+  - **Points d'attention :** tous les tests nettoient automatiquement leurs données dans un bloc `finally` afin de laisser la base `cinetrack_groupe3` intacte pour la démonstration.
 
 - **2026-12-04 — Finalisation du projet (Étapes 6, 7 et 8 : Administration/Logs, Statistiques/Exports CSV & PDF et Validation générale) :**
   - **Fichiers créés / modifiés :**
