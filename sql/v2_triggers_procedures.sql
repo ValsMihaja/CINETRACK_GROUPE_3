@@ -32,7 +32,7 @@ BEGIN
       AND (TG_OP = 'INSERT' OR s.id_seance <> NEW.id_seance)
       AND (NEW.heure < (s.heure + (f.duree || ' minutes')::INTERVAL)::TIME)
       AND (s.heure < (NEW.heure + (v_duree_nouvelle || ' minutes')::INTERVAL)::TIME)
-    LIMIT 1;
+    LIMIT 1; 
 
     IF v_conflit_id IS NOT NULL THEN
         RAISE EXCEPTION 'Conflit de planification dans cette salle : chevauchement avec la séance #% (%) prévue à %.',
