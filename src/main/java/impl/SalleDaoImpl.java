@@ -16,7 +16,8 @@ public class SalleDaoImpl implements SalleDao {
     @Override
     public List<Salle> findAll() throws SQLException {
         List<Salle> salles = new ArrayList<>();
-        String sql = "SELECT id_salle, nom, capacite, equipement FROM salles ORDER BY id_salle ASC";
+        // Ajout : récupération de la colonne etat
+        String sql = "SELECT id_salle, nom, capacite, equipement, etat FROM salles ORDER BY id_salle ASC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -30,7 +31,7 @@ public class SalleDaoImpl implements SalleDao {
 
     @Override
     public Salle findById(int idSalle) throws SQLException {
-        String sql = "SELECT id_salle, nom, capacite, equipement FROM salles WHERE id_salle = ?";
+        String sql = "SELECT id_salle, nom, capacite, equipement, etat FROM salles WHERE id_salle = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -46,7 +47,7 @@ public class SalleDaoImpl implements SalleDao {
 
     @Override
     public Salle findByNom(String nom) throws SQLException {
-        String sql = "SELECT id_salle, nom, capacite, equipement FROM salles WHERE LOWER(nom) = LOWER(?)";
+        String sql = "SELECT id_salle, nom, capacite, equipement, etat FROM salles WHERE LOWER(nom) = LOWER(?)";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -64,7 +65,7 @@ public class SalleDaoImpl implements SalleDao {
     public List<Salle> rechercher(String nom, Integer capaciteMin, String equipement) throws SQLException {
         List<Salle> salles = new ArrayList<>();
         StringBuilder sql = new StringBuilder(
-                "SELECT id_salle, nom, capacite, equipement FROM salles WHERE 1=1"
+                "SELECT id_salle, nom, capacite, equipement, etat FROM salles WHERE 1=1"
         );
         List<Object> params = new ArrayList<>();
 
@@ -98,13 +99,15 @@ public class SalleDaoImpl implements SalleDao {
 
     @Override
     public Salle insert(Salle salle) throws SQLException {
-        String sql = "INSERT INTO salles (nom, capacite, equipement) VALUES (?, ?, ?) RETURNING id_salle";
+        // Ajout : insertion de la colonne etat
+        String sql = "INSERT INTO salles (nom, capacite, equipement, etat) VALUES (?, ?, ?, ?) RETURNING id_salle";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, salle.getNom());
             ps.setInt(2, salle.getCapacite());
             ps.setString(3, salle.getEquipement());
+            ps.setString(4, salle.getEtat());
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -117,14 +120,29 @@ public class SalleDaoImpl implements SalleDao {
 
     @Override
     public boolean update(Salle salle) throws SQLException {
-        String sql = "UPDATE salles SET nom = ?, capacite = ?, equipement = ? WHERE id_salle = ?";
+        // Ajout : mise à jour incluant la colonne etat
+        String sql = "UPDATE salles SET nom = ?, capacite = ?, equipement = ?, etat = ? WHERE id_salle = ?";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, salle.getNom());
             ps.setInt(2, salle.getCapacite());
             ps.setString(3, salle.getEquipement());
-            ps.setInt(4, salle.getIdSalle());
+            ps.setString(4, salle.getEtat());
+            ps.setInt(5, salle.getIdSalle());
+            return ps.executeUpdate() > 0;
+        }
+    }
+
+    // Ajout : mise à jour ciblée de l'état d'une salle en base PostgreSQL
+    @Override
+    public boolean updateEtat(int idSalle, String etat) throws SQLException {
+        String sql = "UPDATE salles SET etat = ? WHERE id_salle = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, etat);
+            ps.setInt(2, idSalle);
             return ps.executeUpdate() > 0;
         }
     }
@@ -145,7 +163,8 @@ public class SalleDaoImpl implements SalleDao {
                 rs.getInt("id_salle"),
                 rs.getString("nom"),
                 rs.getInt("capacite"),
-                rs.getString("equipement")
+                rs.getString("equipement"),
+                rs.getString("etat")
         );
     }
 }

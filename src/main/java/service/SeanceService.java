@@ -71,6 +71,10 @@ public class SeanceService {
             if (e.getMessage() != null && e.getMessage().contains("Conflit de planification")) {
                 throw new ValidationException("Conflit d'horaire détecté dans cette salle sur ce créneau.");
             }
+            // Ajout : traduction défensive du message trigger PostgreSQL si la salle est en maintenance
+            if (e.getMessage() != null && e.getMessage().contains("Salle en maintenance")) {
+                throw new ValidationException("Impossible de programmer une séance : cette salle est en maintenance.");
+            }
             throw e;
         }
     }
@@ -93,6 +97,10 @@ public class SeanceService {
         } catch (SQLException e) {
             if (e.getMessage() != null && e.getMessage().contains("Conflit de planification")) {
                 throw new ValidationException("Conflit d'horaire détecté dans cette salle sur ce créneau.");
+            }
+            // Ajout : traduction défensive du message trigger PostgreSQL si la salle est en maintenance
+            if (e.getMessage() != null && e.getMessage().contains("Salle en maintenance")) {
+                throw new ValidationException("Impossible de programmer une séance : cette salle est en maintenance.");
             }
             throw e;
         }
@@ -141,6 +149,12 @@ public class SeanceService {
         Salle salle = salleDao.findById(seance.getIdSalle());
         if (salle == null) {
             throw new ValidationException("La salle sélectionnée n'existe pas.");
+        }
+        // Ajout : interdit la programmation d'une séance dans une salle en maintenance
+        if (salle.estEnMaintenance()) {
+            throw new ValidationException(
+                    "Impossible de programmer une séance : la salle '" + salle.getNom() + "' est en maintenance."
+            );
         }
 
         if (idSeanceExclue == 0 && seance.getPlacesDispo() <= 0) {

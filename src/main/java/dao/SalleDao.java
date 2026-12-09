@@ -19,5 +19,8 @@ public interface SalleDao {
 
     boolean update(Salle salle) throws SQLException;
 
+    // Ajout : mise à jour ciblée de l'état d'une salle (DISPONIBLE / EN_MAINTENANCE)
+    boolean updateEtat(int idSalle, String etat) throws SQLException;
+
     boolean delete(int idSalle) throws SQLException;
 }

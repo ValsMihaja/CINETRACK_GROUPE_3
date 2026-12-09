@@ -83,6 +83,22 @@ public class SalleService {
         }
     }
 
+    // Ajout : modification ciblée de l'état d'une salle (DISPONIBLE ou EN_MAINTENANCE), réservée Manager/Admin
+    public void modifierEtatSalle(int idSalle, String nouvelEtat, Utilisateur utilisateur)
+            throws AuthentificationException, ValidationException, EntiteIntrouvableException, SQLException {
+        if (utilisateur == null || !utilisateur.estManagerOuPlus()) {
+            throw new AuthentificationException("Action réservée au manager ou à l'administrateur.");
+        }
+        if (idSalle <= 0) {
+            throw new ValidationException("Veuillez sélectionner une salle.");
+        }
+        String etatPropre = normaliserEtat(nouvelEtat);
+        if (salleDao.findById(idSalle) == null) {
+            throw new EntiteIntrouvableException("Salle introuvable (ID=" + idSalle + ").");
+        }
+        salleDao.updateEtat(idSalle, etatPropre);
+    }
+
     private void validerSalle(Salle salle) throws ValidationException {
         if (salle == null) {
             throw new ValidationException("Les informations de la salle sont manquantes.");
@@ -99,10 +115,29 @@ public class SalleService {
         if (salle.getEquipement() != null && salle.getEquipement().trim().length() > 100) {
             throw new ValidationException("L'équipement ne doit pas dépasser 100 caractères.");
         }
+        // Ajout : valide l'état de la salle s'il est renseigné
+        if (salle.getEtat() != null && !salle.getEtat().isBlank()) {
+            normaliserEtat(salle.getEtat());
+        }
     }
 
     private void nettoyerSalle(Salle salle) {
         salle.setNom(salle.getNom().trim());
         salle.setEquipement(salle.getEquipement() != null ? salle.getEquipement().trim() : "");
+        // Ajout : normalise l'état de la salle (DISPONIBLE par défaut)
+        String etat = salle.getEtat();
+        salle.setEtat(etat != null && !etat.isBlank() ? etat.trim().toUpperCase() : Salle.ETAT_DISPONIBLE);
+    }
+
+    // Ajout : contrôle et normalise les deux états autorisés d'une salle
+    private String normaliserEtat(String etat) throws ValidationException {
+        if (etat == null || etat.isBlank()) {
+            throw new ValidationException("L'état de la salle est obligatoire ('DISPONIBLE' ou 'EN_MAINTENANCE').");
+        }
+        String etatPropre = etat.trim().toUpperCase();
+        if (!Salle.ETAT_DISPONIBLE.equals(etatPropre) && !Salle.ETAT_EN_MAINTENANCE.equals(etatPropre)) {
+            throw new ValidationException("L'état de la salle doit être 'DISPONIBLE' ou 'EN_MAINTENANCE'.");
+        }
+        return etatPropre;
     }
 }

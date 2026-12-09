@@ -8,6 +8,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -51,6 +52,10 @@ public class SalleControleur {
     @FXML
     private TableColumn<Salle, String> colEquipement;
 
+    // Ajout : colonne d'affichage de l'état (Disponible / En maintenance)
+    @FXML
+    private TableColumn<Salle, String> colEtat;
+
     @FXML
     private TextField txtNom;
 
@@ -60,11 +65,22 @@ public class SalleControleur {
     @FXML
     private TextField txtEquipement;
 
+    // Ajout : liste déroulante et bouton rapide pour gérer l'état d'une salle
+    @FXML
+    private ComboBox<String> cbEtat;
+
+    @FXML
+    private Button btnBasculerEtat;
+
     @FXML
     private VBox paneFormulaire;
 
     @FXML
     private Button btnSupprimer;
+
+    // Ajout : libellés d'affichage dans l'interface pour les deux états possibles
+    private static final String LIBELLE_DISPONIBLE = "Disponible";
+    private static final String LIBELLE_EN_MAINTENANCE = "En maintenance";
 
     private final SalleService salleService = new SalleService();
     private Salle salleSelectionnee;
@@ -75,6 +91,10 @@ public class SalleControleur {
         colNom.setCellValueFactory(new PropertyValueFactory<>("nom"));
         colCapacite.setCellValueFactory(new PropertyValueFactory<>("capacite"));
         colEquipement.setCellValueFactory(new PropertyValueFactory<>("equipement"));
+        // Ajout : liaison de la colonne État et initialisation de la ComboBox
+        colEtat.setCellValueFactory(new PropertyValueFactory<>("etatTexte"));
+        cbEtat.setItems(FXCollections.observableArrayList(LIBELLE_DISPONIBLE, LIBELLE_EN_MAINTENANCE));
+        cbEtat.setValue(LIBELLE_DISPONIBLE);
 
         tableSalles.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
             remplirFormulaire(newVal);
@@ -194,6 +214,43 @@ public class SalleControleur {
         }
     }
 
+    // Ajout : bascule rapide DISPONIBLE <-> EN_MAINTENANCE sur la salle sélectionnée
+    @FXML
+    private void onBasculerEtat() {
+        if (salleSelectionnee == null) {
+            afficherErreur("Veuillez sélectionner une salle dans le tableau.");
+            return;
+        }
+        int idSalle = salleSelectionnee.getIdSalle();
+        String nomSalle = salleSelectionnee.getNom();
+        String nouvelEtat = salleSelectionnee.estEnMaintenance()
+                ? Salle.ETAT_DISPONIBLE
+                : Salle.ETAT_EN_MAINTENANCE;
+        try {
+            salleService.modifierEtatSalle(idSalle, nouvelEtat, SessionUtilisateur.getUtilisateurConnecte());
+            rafraichirTable();
+            selectionnerSalleParId(idSalle);
+            String libelle = Salle.ETAT_EN_MAINTENANCE.equals(nouvelEtat)
+                    ? LIBELLE_EN_MAINTENANCE
+                    : LIBELLE_DISPONIBLE;
+            afficherSucces("État de la salle \"" + nomSalle + "\" modifié : " + libelle + ".");
+        } catch (AuthentificationException | ValidationException | EntiteIntrouvableException e) {
+            afficherErreur(e.getMessage());
+        } catch (SQLException e) {
+            afficherErreur("Erreur base de données : " + e.getMessage());
+        }
+    }
+
+    // Ajout : resélectionne une salle après rafraîchissement pour garder le formulaire synchronisé
+    private void selectionnerSalleParId(int idSalle) {
+        for (Salle salle : tableSalles.getItems()) {
+            if (salle.getIdSalle() == idSalle) {
+                tableSalles.getSelectionModel().select(salle);
+                break;
+            }
+        }
+    }
+
     @FXML
     private void onVider() {
         salleSelectionnee = null;
@@ -201,16 +258,30 @@ public class SalleControleur {
         txtNom.clear();
         txtCapacite.clear();
         txtEquipement.clear();
+        // Ajout : réinitialisation de l'état et du bouton de bascule
+        cbEtat.setValue(LIBELLE_DISPONIBLE);
+        if (btnBasculerEtat != null) {
+            btnBasculerEtat.setText("Passer en maintenance");
+        }
     }
 
     private void remplirFormulaire(Salle salle) {
         salleSelectionnee = salle;
         if (salle == null) {
+            cbEtat.setValue(LIBELLE_DISPONIBLE);
+            if (btnBasculerEtat != null) {
+                btnBasculerEtat.setText("Passer en maintenance");
+            }
             return;
         }
         txtNom.setText(salle.getNom());
         txtCapacite.setText(String.valueOf(salle.getCapacite()));
         txtEquipement.setText(salle.getEquipement() != null ? salle.getEquipement() : "");
+        // Ajout : synchronisation de la ComboBox et du bouton de bascule selon l'état de la salle
+        cbEtat.setValue(salle.getEtatTexte());
+        if (btnBasculerEtat != null) {
+            btnBasculerEtat.setText(salle.estEnMaintenance() ? "Passer en disponible" : "Passer en maintenance");
+        }
     }
 
     private Salle construireSalleDepuisFormulaire(int idSalle) throws ValidationException {
@@ -220,7 +291,11 @@ public class SalleControleur {
         } catch (NumberFormatException e) {
             throw new ValidationException("La capacité doit être un nombre entier valide.");
         }
-        return new Salle(idSalle, txtNom.getText(), capacite, txtEquipement.getText());
+        // Ajout : prise en compte de l'état choisi dans le formulaire
+        String etat = LIBELLE_EN_MAINTENANCE.equals(cbEtat.getValue())
+                ? Salle.ETAT_EN_MAINTENANCE
+                : Salle.ETAT_DISPONIBLE;
+        return new Salle(idSalle, txtNom.getText(), capacite, txtEquipement.getText(), etat);
     }
 
     private Integer parseIntegerOptionnel(String texte, String nomChamp) throws ValidationException {

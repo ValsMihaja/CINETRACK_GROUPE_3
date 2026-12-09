@@ -137,6 +137,18 @@
 
 ## 4. JOURNAL DES MODIFICATIONS DE L'ÉQUIPE
 
+- **2026-12-09 — Gestion de l'état des salles (`DISPONIBLE` / `EN_MAINTENANCE`) et interdiction de programmer une séance en salle en maintenance :**
+  - **Fichiers créés / modifiés :**
+    - `sql/v2_migration_etat_salle.sql` *(créé et exécuté sur `cinetrack_groupe3`)* : ajout de la colonne `salles.etat` (`VARCHAR(20) NOT NULL DEFAULT 'DISPONIBLE' CHECK (etat IN ('DISPONIBLE', 'EN_MAINTENANCE'))`) et mise à jour de `fn_verifier_conflit_seance()` pour rejeter `INSERT` ou modification d'horaire/salle sur une salle `EN_MAINTENANCE` tout en autorisant les mises à jour de `places_dispo` (réservations/annulations).
+    - `src/main/java/model/Salle.java` : constantes `ETAT_DISPONIBLE` / `ETAT_EN_MAINTENANCE`, attribut `etat` (par défaut `DISPONIBLE`), constructeurs rétrocompatibles + surcharges 4/5 paramètres, `estEnMaintenance()`, `estDisponible()`, `getEtatTexte()` et mention `" - En maintenance"` dans `toString()`.
+    - `src/main/java/dao/SalleDao.java` et `src/main/java/impl/SalleDaoImpl.java` : lecture/persistance de `etat` dans tous les `SELECT`/`INSERT`/`UPDATE` + méthode `updateEtat(int idSalle, String etat)`.
+    - `src/main/java/service/SalleService.java` : validation/normalisation de `etat` + méthode `modifierEtatSalle(int idSalle, String nouvelEtat, Utilisateur utilisateur)` réservée à `MANAGER`/`ADMIN` (`AuthentificationException` pour `CAISSIER`).
+    - `src/main/java/service/SeanceService.java` : rejet dans `validerEtPreparerSeance()` (`ValidationException`) et traduction défensive du message trigger PostgreSQL `"Salle en maintenance"` lors de l'ajout/modification d'une séance.
+    - `src/main/resources/view/salles-view.fxml` et `src/main/java/controller/SalleControleur.java` : ajout de la colonne `État`, de la liste déroulante `cbEtat` (`Disponible` / `En maintenance`) et du bouton rapide `onBasculerEtat` (`Passer en maintenance` / `Passer en disponible`).
+    - `src/test/java/service/CineTrackMetierTest.java` : ajout du test `testEtatSalleMaintenanceEtBlocageSeance()` (droits RBAC, validation état, bascule en maintenance, rejet création de séance puis autorisation après retour à `DISPONIBLE`).
+  - **Vérification :** migration SQL appliquée sur `cinetrack_groupe3` (`4` salles existantes à `DISPONIBLE`, `18` séances inchangées) ; `mvn test` passé avec succès (**17/17 tests passés** : `2/2` dans `CineTrackArchitectureTest`, `11/11` dans `CineTrackMetierTest` et `4/4` dans `CineTrackValidationFinaleTest`, 0 échec, 0 erreur).
+  - **Points d'attention :** tous les blocs ajoutés sont repérés par un commentaire `// Ajout : ...` (ou `<!-- Ajout : ... -->` / `-- Ajout : ...`) pour faciliter la relecture à l'oral ; le script `sql/v2_migration_etat_salle.sql` est isolé des scripts initiaux afin de respecter la règle sur `sql/*.sql`.
+
 - **2026-12-09 — Correction des 3 diagrammes de séquence dans `diagramme vpp/CineTrackV2_Code_Actuel.vpp` :**
   - **Fichier corrigé :** `diagramme vpp/CineTrackV2_Code_Actuel.vpp` (anciens `.vpp` intacts).
   - **Ce qui a été corrigé :** passage des barres `Activation` en coordonnées absolues (`act_x = tll_x + 91`, `act_y >= 120`, `PARENT_ID = NULL`, sans `_parent`), ajout de `toActivationDataId` sur les messages d'appel, correction des extrémités `_points` distinctes et positionnement vertical (`y >= 30`), ajout des propriétés `InteractionDiagram` (`autoExtendActivations=F`, `showMessagesOperationSignature=T`, `showStereotypes=T`, `shapePresentationOption=0`, `initializeDiagramForCreate=T`, `displayLifeLinesAsRobustnessAnalysisIcon=0`), suppression du cache `vpdiagramshapes`/`diagramPreviewData` pour forcer le recalcul, et mise à jour des libellés (`[estPassee]` / `[estPassee + conflits]`).

@@ -3,6 +3,7 @@ package service;
 import exception.AuthentificationException;
 import exception.PlaceIndisponibleException;
 import exception.ValidationException;
+import impl.SalleDaoImpl;
 import model.Avis;
 import model.Client;
 import model.Film;
@@ -384,6 +385,60 @@ public class CineTrackMetierTest {
         } finally {
             csvFile.delete();
             pdfFile.delete();
+        }
+    }
+
+    // Ajout : vérifie la modification d'état d'une salle et l'interdiction de programmer une séance en maintenance
+    @Test
+    void testEtatSalleMaintenanceEtBlocageSeance() throws Exception {
+        Utilisateur caissier = new Utilisateur("caissier_test", "hash", "Test", "User", "CAISSIER");
+        Utilisateur manager = new Utilisateur("manager_test", "hash", "Test", "Manager", "MANAGER");
+        Utilisateur admin = new Utilisateur("admin_test", "hash", "Test", "Admin", "ADMIN");
+
+        Film film = filmService.listerFilms().get(0);
+        Salle salle = salleService.ajouterSalle(
+                new Salle("Salle JUnit Maintenance", 60, "Laser Test"), manager);
+        SalleDaoImpl salleDao = new SalleDaoImpl();
+        Seance seanceCreee = null;
+
+        try {
+            assertTrue(salle.estDisponible());
+            assertEquals(Salle.ETAT_DISPONIBLE, salle.getEtat());
+
+            assertThrows(AuthentificationException.class,
+                    () -> salleService.modifierEtatSalle(salle.getIdSalle(), Salle.ETAT_EN_MAINTENANCE, caissier));
+            assertThrows(ValidationException.class,
+                    () -> salleService.modifierEtatSalle(salle.getIdSalle(), "FERMEE", manager));
+
+            salleService.modifierEtatSalle(salle.getIdSalle(), Salle.ETAT_EN_MAINTENANCE, manager);
+            Salle salleEnMaintenance = salleDao.findById(salle.getIdSalle());
+            assertNotNull(salleEnMaintenance);
+            assertTrue(salleEnMaintenance.estEnMaintenance());
+            assertEquals("En maintenance", salleEnMaintenance.getEtatTexte());
+
+            Seance seanceBloquee = new Seance(
+                    film.getIdFilm(),
+                    salle.getIdSalle(),
+                    LocalDate.now().plusDays(30),
+                    LocalTime.of(15, 0),
+                    salle.getCapacite()
+            );
+            ValidationException ex = assertThrows(ValidationException.class,
+                    () -> seanceService.ajouterSeance(seanceBloquee, manager));
+            assertTrue(ex.getMessage().toLowerCase().contains("maintenance"));
+
+            salleService.modifierEtatSalle(salle.getIdSalle(), Salle.ETAT_DISPONIBLE, manager);
+            Salle salleDisponible = salleDao.findById(salle.getIdSalle());
+            assertNotNull(salleDisponible);
+            assertTrue(salleDisponible.estDisponible());
+
+            seanceCreee = seanceService.ajouterSeance(seanceBloquee, manager);
+            assertTrue(seanceCreee.getIdSeance() > 0);
+        } finally {
+            if (seanceCreee != null) {
+                seanceService.supprimerSeance(seanceCreee.getIdSeance(), admin);
+            }
+            salleService.supprimerSalle(salle.getIdSalle(), admin);
         }
     }
 }
