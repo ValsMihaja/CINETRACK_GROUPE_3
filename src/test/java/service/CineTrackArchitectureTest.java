@@ -1,5 +1,9 @@
 package service;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
+
 import database.DatabaseConnection;
 import impl.ClientDaoImpl;
 import impl.FilmDaoImpl;
@@ -9,10 +13,6 @@ import impl.SeanceDaoImpl;
 import impl.StatistiqueDaoImpl;
 import impl.TarifDaoImpl;
 import impl.UtilisateurDaoImpl;
-import org.junit.jupiter.api.Test;
-
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class CineTrackArchitectureTest {
 

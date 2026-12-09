@@ -145,22 +145,30 @@ public class CineTrackMetierTest {
         assertEquals("B1", plan.get(10));
         assertEquals("C5", plan.get(24));
 
-        Seance seance = seanceService.listerSeances().get(0);
         Client client = clientService.listerClients().get(0);
         Tarif tarif = tarifService.listerTarifs().get(0);
         Utilisateur admin = authService.connecter("admin", "admin123");
 
         assertEquals(tarif.getPrixUnitaire() * 2, reservationService.calculerMontantTotal(tarif, 2));
 
-        String placeTest = "D10";
-        assertFalse(reservationService.listerReservations().isEmpty());
-        assertFalse(reservationService.listerPlacesOccupees(seance.getIdSeance()).contains(placeTest));
+        // Ajout : vérifier le refus de réservation sur une séance passée
+        Seance seancePassee = seanceService.listerSeances().get(0);
+        assertThrows(ValidationException.class,
+                () -> reservationService.reserverPlaces(seancePassee, client, tarif, admin, List.of("D10")));
+        assertFalse(seanceService.listerSeancesAVenir().isEmpty());
 
-        Reservation res = reservationService.reserverPlaces(seance, client, tarif, admin, List.of(placeTest));
-        assertNotNull(res);
-        assertEquals(placeTest, res.getPlacesChoisies());
-
+        Seance seance = seanceService.ajouterSeance(
+                new Seance(1, 1, LocalDate.now().plusDays(25), LocalTime.of(19, 0), 120), admin);
+        Reservation res = null;
         try {
+            String placeTest = "D10";
+            assertFalse(reservationService.listerReservations().isEmpty());
+            assertFalse(reservationService.listerPlacesOccupees(seance.getIdSeance()).contains(placeTest));
+
+            res = reservationService.reserverPlaces(seance, client, tarif, admin, List.of(placeTest));
+            assertNotNull(res);
+            assertEquals(placeTest, res.getPlacesChoisies());
+
             assertTrue(reservationService.listerPlacesOccupees(seance.getIdSeance()).contains(placeTest));
 
             assertThrows(PlaceIndisponibleException.class,
@@ -169,7 +177,10 @@ public class CineTrackMetierTest {
             reservationService.annulerReservation(res.getIdReservation(), admin);
             assertFalse(reservationService.listerPlacesOccupees(seance.getIdSeance()).contains(placeTest));
         } finally {
-            reservationService.supprimerReservationTest(res.getIdReservation());
+            if (res != null) {
+                reservationService.supprimerReservationTest(res.getIdReservation());
+            }
+            seanceService.supprimerSeance(seance.getIdSeance(), admin);
             authService.deconnecter();
         }
     }
@@ -199,14 +210,18 @@ public class CineTrackMetierTest {
         Utilisateur manager = new Utilisateur("manager_test", "hash", "Test", "Manager", "MANAGER");
         Utilisateur admin = new Utilisateur("admin_test", "hash", "Test", "Admin", "ADMIN");
 
+        LocalDate dateTest = LocalDate.now().plusDays(20);
         assertThrows(ValidationException.class,
                 () -> seanceService.ajouterSeance(new Seance(1, 1, null, LocalTime.of(14, 0), 100), admin));
+        // Ajout : vérifier qu'une séance dans le passé est refusée
+        ValidationException exPassee = assertThrows(ValidationException.class,
+                () -> seanceService.ajouterSeance(new Seance(1, 1, LocalDate.now().minusDays(1), LocalTime.of(14, 0), 120), admin));
+        assertTrue(exPassee.getMessage().toLowerCase().contains("passée"));
         assertThrows(ValidationException.class,
                 () -> seanceService.ajouterSeance(new Seance(1, 1, LocalDate.of(2026, 11, 6), LocalTime.of(10, 30), 120), admin));
         assertThrows(AuthentificationException.class,
-                () -> seanceService.ajouterSeance(new Seance(1, 1, LocalDate.of(2026, 12, 20), LocalTime.of(14, 0), 120), caissier));
+                () -> seanceService.ajouterSeance(new Seance(1, 1, dateTest, LocalTime.of(14, 0), 120), caissier));
 
-        LocalDate dateTest = LocalDate.of(2026, 12, 20);
         Seance creee = seanceService.ajouterSeance(new Seance(1, 1, dateTest, LocalTime.of(14, 0), 120), manager);
         assertTrue(creee.getIdSeance() > 0);
         try {

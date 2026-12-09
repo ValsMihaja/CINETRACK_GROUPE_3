@@ -137,6 +137,40 @@
 
 ## 4. JOURNAL DES MODIFICATIONS DE L'ÉQUIPE
 
+- **2026-12-09 — Correction des 3 diagrammes de séquence dans `diagramme vpp/CineTrackV2_Code_Actuel.vpp` :**
+  - **Fichier corrigé :** `diagramme vpp/CineTrackV2_Code_Actuel.vpp` (anciens `.vpp` intacts).
+  - **Ce qui a été corrigé :** passage des barres `Activation` en coordonnées absolues (`act_x = tll_x + 91`, `act_y >= 120`, `PARENT_ID = NULL`, sans `_parent`), ajout de `toActivationDataId` sur les messages d'appel, correction des extrémités `_points` distinctes et positionnement vertical (`y >= 30`), ajout des propriétés `InteractionDiagram` (`autoExtendActivations=F`, `showMessagesOperationSignature=T`, `showStereotypes=T`, `shapePresentationOption=0`, `initializeDiagramForCreate=T`, `displayLifeLinesAsRobustnessAnalysisIcon=0`), suppression du cache `vpdiagramshapes`/`diagramPreviewData` pour forcer le recalcul, et mise à jour des libellés (`[estPassee]` / `[estPassee + conflits]`).
+  - **Vérification :** `PRAGMA integrity_check = ok`, `PRAGMA foreign_key_check` vide, `0` définition déséquilibrée, `0` ID invalide (`!= 16` car.), `0` référence cassée, `0` forme invalide sur les 3 diagrammes de séquence (`5_Sequence`: `11` activations / `14` messages ; `6_Sequence`: `8` activations / `11` messages ; `7_Sequence`: `9` activations / `12` messages).
+  - **Points d'attention :** fermer Visual Paradigm **sans enregistrer** l'ancienne version ouverte en mémoire, puis rouvrir `diagramme vpp/CineTrackV2_Code_Actuel.vpp`.
+
+- **2026-12-09 — Contrôle des séances passées (programmation, réservation et filtrage billetterie) :**
+  - **Fichiers modifiés :**
+    - `src/main/java/model/Seance.java` : ajout de la méthode `estPassee()` vérifiant `LocalDateTime.of(dateSeance, heure).isBefore(LocalDateTime.now())`.
+    - `src/main/java/service/SeanceService.java` : blocage de la création/modification d'une séance à une date ou heure passée dans `validerEtPreparerSeance()` (`ValidationException`) et ajout de `listerSeancesAVenir()`.
+    - `src/main/java/service/ReservationService.java` : blocage de la réservation sur une séance déjà passée dans `reserverPlaces()`.
+    - `src/main/java/controller/BilletterieControleur.java` : utilisation de `listerSeancesAVenir()` dans `cbSeance` et affichage de `"Aucune séance à venir."` si la liste est vide (l'onglet `Séances` conserve tout l'historique).
+    - `src/test/java/service/CineTrackMetierTest.java` : ajout des assertions de rejet sur séance passée (programmation et réservation) et utilisation de dates futures dynamiques dans les tests.
+  - **Base PostgreSQL (`cinetrack_groupe3`) :** insertion de 4 séances futures de démonstration (`2026-12-15`, `2026-12-18`, `2027-01-15`) sans modifier les scripts `sql/*.sql` ni `DatabaseConnection.java`.
+  - **Vérification :** `mvn test` exécuté avec succès (**16/16 tests passés** : `2/2` dans `CineTrackArchitectureTest`, `10/10` dans `CineTrackMetierTest` et `4/4` dans `CineTrackValidationFinaleTest`, 0 échec, 0 erreur) et 18 séances propres en base.
+  - **Points d'attention :** tous les blocs ajoutés sont repérés par un commentaire `// Ajout : ...` (ou `// Vérifie si ...` dans `Seance.java`).
+
+- **2026-12-09 — Correction du rendu Visual Paradigm de `diagramme vpp/CineTrackV2_Code_Actuel.vpp` :**
+  - **Fichier corrigé :** `diagramme vpp/CineTrackV2_Code_Actuel.vpp` (anciens `.vpp` intacts).
+  - **Ce qui a été corrigé :** fermeture correcte des blocs internes (`ModelView`, `Attribute`, `Operation`, `Activation`), remplacement de `Child` par `ContainedDiagramElements` sur le cadre `System` dans `1_UseCase_CineTrackV2` (pour afficher les 24 cas d'utilisation au-dessus du système avec leurs libellés), ajout du stéréotype natif `UseCase`, et normalisation à 16 caractères des `MessageEnd` + liaison `messageEnds` dans les diagrammes de séquence.
+  - **Vérification :** `0` définition déséquilibrée (`Unbalanced braces/parens: 0`), `0` ID invalide (`!= 16` car.), `0` référence cassée, `24` cas d'utilisation dans `System.ContainedDiagramElements`, `0` chevauchement, `0` traversée de boîte, `PRAGMA integrity_check = ok`, `PRAGMA foreign_key_check` vide.
+  - **Points d'attention :** fermer Visual Paradigm **sans enregistrer** l'ancienne version ouverte en mémoire, puis rouvrir `diagramme vpp/CineTrackV2_Code_Actuel.vpp`.
+
+- **2026-12-08 — Création d'un nouveau fichier Visual Paradigm fidèle au code réel (`diagramme vpp/CineTrackV2_Code_Actuel.vpp`) :**
+  - **Fichier créé :**
+    - `diagramme vpp/CineTrackV2_Code_Actuel.vpp` (sans modifier ni supprimer les anciens `.vpp` existants) contenant **7 diagrammes UML** fidèles au code actuel :
+      1. `1_UseCase_CineTrackV2` (`Caissier`, `Manager`, `Administrateur`, 24 cas d'utilisation incluant choix des sièges, avis, statistiques/exports CSV & PDF, gestion comptes BCrypt et logs de sécurité) ;
+      2. `2_Classes_Entites_BDD` (les **10 entités POJO** correspondant aux 10 tables PostgreSQL, dont `Avis` et `PlaceReservee`, et les 11 associations) ;
+      3. `3_Architecture_MVC_Couches` (`MainControleur`, `SessionUtilisateur`, les 10 modules complets `*Controleur -> *Service -> *Dao <<Interface>> <- *DaoImpl -> DatabaseConnection` et `ExportService`) ;
+      4. `4_Exceptions_et_Modeles_Stats` (`CineTrackException` et ses 4 sous-classes + `StatFilm`, `StatOccupation`, `StatChiffreAffaires`) ;
+      5. `5_Sequence_ReserverPlaces_Billet`, `6_Sequence_GererSeances_Conflits`, `7_Sequence_SAuthentifier_Securite` (avec les noms réels de vues FXML, contrôleurs, services, DAO et procédures stockées PostgreSQL).
+  - **Vérification :** intégrité SQLite (`PRAGMA integrity_check = ok`, `PRAGMA foreign_key_check` vide, `0` référence cassée, `0` chevauchement de formes et `0` traversée de boîte sur l'ensemble des 7 diagrammes).
+  - **Points d'attention :** ouvrir `diagramme vpp/CineTrackV2_Code_Actuel.vpp` dans Visual Paradigm pour présenter ou exporter les diagrammes mis à jour lors de la soutenance, et penser à fermer Visual Paradigm avant de commit/push.
+
 - **2026-12-08 — Recette complète (6 axes du planning) & Livrables de livraison finale :**
   - **Fichiers créés / modifiés :**
     - `src/test/java/service/CineTrackValidationFinaleTest.java` : ajout de 4 tests de validation générale couvrant les chevauchements de séances (même salle bloquée vs salle différente autorisée), le blocage réel après 3 tentatives échouées + déblocage ADMIN, la vérification exacte de la cohérence du chiffre d'affaires et du taux d'occupation avec les données réelles PostgreSQL, et un scénario complet bout-en-bout reliant tous les modules (Film → Salle → Séance → Client → Billetterie → Avis/Trigger → Stats → Exports CSV/PDF → Annulation).

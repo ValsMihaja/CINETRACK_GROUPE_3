@@ -51,7 +51,7 @@
                 <Button text="Effacer choix" onAction="#onEffacerSelection" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="btn-secondary"/>
             </HBox>
         </VBox>
-
+//plan de salle
         <VBox spacing="8" HBox.hgrow="ALWAYS" styleClass="card">
             <HBox alignment="CENTER_LEFT" spacing="10">
                 <Label text="Plan de salle (cliquez sur vos places)" styleClass="section-title" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>

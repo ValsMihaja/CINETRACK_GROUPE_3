@@ -72,6 +72,10 @@ public class ReservationService {
         if (seance == null) {
             throw new ValidationException("Veuillez sélectionner une séance.");
         }
+        // Ajout : empêche la réservation de places sur une séance déjà passée
+        if (seance.estPassee()) {
+            throw new ValidationException("Impossible de réserver pour une séance déjà passée.");
+        }
         if (client == null) {
             throw new ValidationException("Veuillez sélectionner un client.");
         }

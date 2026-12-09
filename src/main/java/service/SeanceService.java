@@ -16,6 +16,7 @@ import model.Utilisateur;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 public class SeanceService {
@@ -40,6 +41,17 @@ public class SeanceService {
 
     public List<Seance> listerSeances() throws SQLException {
         return seanceDao.findAll();
+    }
+
+    // Ajout : retourne uniquement les séances à venir (utilisé par la billetterie)
+    public List<Seance> listerSeancesAVenir() throws SQLException {
+        List<Seance> aVenir = new ArrayList<>();
+        for (Seance seance : seanceDao.findAll()) {
+            if (!seance.estPassee()) {
+                aVenir.add(seance);
+            }
+        }
+        return aVenir;
     }
 
     public List<Seance> rechercherSeances(LocalDate date, Integer idSalle, Integer idFilm) throws SQLException {
@@ -115,6 +127,10 @@ public class SeanceService {
         }
         if (seance.getHeure() == null) {
             throw new ValidationException("L'heure de la séance est obligatoire.");
+        }
+        // Ajout : empêche de programmer ou modifier une séance à une date/heure passée
+        if (seance.estPassee()) {
+            throw new ValidationException("Impossible de programmer une séance à une date ou heure déjà passée.");
         }
 
         Film film = filmDao.findById(seance.getIdFilm());

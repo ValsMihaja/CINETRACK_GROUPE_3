@@ -1,0 +1,2 @@
+Administrateur, Manager, Caissiers
+admin123 / manager123 / caissier123

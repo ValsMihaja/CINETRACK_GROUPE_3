@@ -110,7 +110,8 @@ public class BilletterieControleur {
             Seance seanceActuelle = cbSeance.getValue();
             Integer idSeanceActuelle = seanceActuelle != null ? seanceActuelle.getIdSeance() : null;
 
-            List<Seance> seances = seanceService.listerSeances();
+            // Ajout : n'afficher que les séances à venir dans la billetterie
+            List<Seance> seances = seanceService.listerSeancesAVenir();
             cbSeance.setItems(FXCollections.observableArrayList(seances));
             if (idSeanceActuelle != null) {
                 for (Seance s : seances) {
@@ -149,7 +150,8 @@ public class BilletterieControleur {
         Seance seance = cbSeance.getValue();
         if (seance == null) {
             gridSieges.getChildren().clear();
-            lblDispoSeance.setText("");
+            // Ajout : message clair si aucune séance future n'est programmée
+            lblDispoSeance.setText("Aucune séance à venir.");
             mettreAJourResume();
             return;
         }
@@ -274,7 +276,7 @@ public class BilletterieControleur {
             afficherErreur("Erreur base de données : " + e.getMessage());
         }
     }
-
+//pour tracer le plan de salle et gérer les clics sur les places
     private void dessinerPlanSalle(Seance seance) {
         gridSieges.getChildren().clear();
         int capacite = seance.getCapaciteSalle();

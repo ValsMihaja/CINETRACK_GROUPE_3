@@ -1,6 +1,7 @@
 package model;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 /**
@@ -43,6 +44,14 @@ public class Seance {
 
     public LocalTime getHeureFin() {
         return heure != null && dureeFilm > 0 ? heure.plusMinutes(dureeFilm) : heure;
+    }
+
+    // Vérifie si la date et l'heure de la séance sont déjà passées
+    public boolean estPassee() {
+        if (dateSeance == null || heure == null) {
+            return false;
+        }
+        return LocalDateTime.of(dateSeance, heure).isBefore(LocalDateTime.now());
     }
 
     public String getDateTexte() {
